@@ -2,7 +2,7 @@ import { App, PluginSettingTab, Setting, setIcon } from "obsidian";
 import { t } from "./i18n";
 import type TaskManagerPlugin from "./main";
 import { renderHomeSettings } from "./views/modals";
-import { Priority, PRIORITIES_DESC, StatusDef, StatusType, TaskManagerSettings } from "./types";
+import { Priority, PRIORITIES_DESC, ROW_DISPLAY_KEYS, StatusDef, StatusType, TaskManagerSettings } from "./types";
 
 export const DEFAULT_STATUSES: StatusDef[] = [
 	{ symbol: " ", name: "To do", type: "todo", icon: "" },
@@ -45,6 +45,7 @@ export const DEFAULT_SETTINGS: TaskManagerSettings = {
 	showFilters: false,
 	sidebarWidth: 240,
 	detailsWidth: 320,
+	rowDisplay: { subtasks: true, date: true, noteName: true, noteIcon: true },
 	uiScale: 1,
 	startScreen: "home",
 	hiddenSmartLists: [],
@@ -248,6 +249,19 @@ export class TaskManagerSettingTab extends PluginSettingTab {
 					await this.plugin.saveSettings();
 				}),
 		);
+
+		new Setting(containerEl).setName(t("rowDisplay"));
+		for (const key of ROW_DISPLAY_KEYS) {
+			new Setting(containerEl)
+				.setClass("mtm-setting-indent")
+				.setName(t(`rowShow_${key}`))
+				.addToggle((x) =>
+					x.setValue(s.rowDisplay[key]).onChange(async (v) => {
+						s.rowDisplay[key] = v;
+						await this.plugin.saveSettings();
+					}),
+				);
+		}
 
 		new Setting(containerEl).setName(t("s_priorityKeywords")).setDesc(t("s_priorityKeywordsDesc"));
 		for (const p of PRIORITIES_DESC) {

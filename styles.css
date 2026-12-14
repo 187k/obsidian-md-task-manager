@@ -52,6 +52,9 @@
 	height: 100%;
 	position: relative;
 	overflow: hidden;
+	box-sizing: border-box;
+	/* Set from code: height of the part of Obsidian's floating status bar that covers the bottom of the view. */
+	padding-bottom: var(--mtm-bottom-inset, 0px);
 }
 .mtm-root > * {
 	box-sizing: border-box;
@@ -1919,4 +1922,77 @@
 }
 .mtm-embed .mtm-quickadd {
 	margin: 4px 10px 10px;
+}
+
+/* ==========================================================================
+   Narrow view (docked in a side panel): ribbon on top, chips under the title
+   ========================================================================== */
+
+.mtm-root.mtm-narrow {
+	flex-direction: column;
+}
+.mtm-root.mtm-narrow .mtm-ribbon {
+	flex: 0 0 auto;
+	width: auto;
+	flex-direction: row;
+	padding: 4px 8px;
+	border-right: none;
+	border-bottom: 1px solid var(--mtm-divider);
+}
+.mtm-root.mtm-narrow .mtm-ribbon-zoom {
+	flex-direction: row;
+	padding: 0 4px;
+}
+.mtm-root.mtm-narrow .mtm-ribbon-zoom-label {
+	min-width: 34px;
+	text-align: center;
+}
+.mtm-root.mtm-narrow .mtm-main,
+.mtm-root.mtm-narrow .mtm-calendar {
+	flex: 1 1 0;
+	min-height: 0;
+	width: 100%;
+}
+.mtm-root.mtm-narrow.mtm-compact .mtm-sidebar,
+.mtm-root.mtm-narrow.mtm-compact .mtm-details {
+	top: calc(38px * var(--mtm-scale, 1));
+	bottom: var(--mtm-bottom-inset, 0px);
+}
+.mtm-root.mtm-narrow.mtm-compact .mtm-sidebar {
+	left: 0;
+	width: min(260px, 85%);
+}
+.mtm-root.mtm-narrow .mtm-header {
+	padding: 8px 10px 8px;
+	gap: 2px;
+}
+.mtm-root.mtm-narrow .mtm-list {
+	padding: 2px 4px 12px;
+}
+.mtm-root.mtm-narrow .mtm-row {
+	flex-wrap: wrap;
+	gap: 2px 10px;
+	padding: 8px 8px;
+}
+.mtm-root.mtm-narrow .mtm-row::after {
+	right: 8px;
+}
+.mtm-root.mtm-narrow .mtm-row-main {
+	flex: 1 1 0;
+}
+.mtm-root.mtm-narrow .mtm-row-meta {
+	flex: 0 0 auto;
+	box-sizing: border-box;
+	width: calc(100% - 18px * var(--mtm-scale, 1) - 10px);
+	max-width: none;
+	margin-left: calc(18px * var(--mtm-scale, 1) + 10px);
+	justify-content: flex-start;
+	padding-top: 0;
+}
+.mtm-root.mtm-narrow .mtm-row-title {
+	white-space: normal;
+	overflow-wrap: anywhere;
+}
+.mtm-root.mtm-narrow .mtm-quickadd {
+	margin: 6px 8px 10px;
 }

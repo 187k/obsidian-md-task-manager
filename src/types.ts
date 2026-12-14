@@ -148,6 +148,8 @@ export interface TaskManagerSettings {
 	/** Pane widths in px, changed by dragging the dividers. */
 	sidebarWidth: number;
 	detailsWidth: number;
+	/** Which parts of a task row are shown in the list. */
+	rowDisplay: RowDisplay;
 	/** Interface scale of the task manager, 1 = 100 %. */
 	uiScale: number;
 	/** List opened in a new task manager tab. */
@@ -168,6 +170,18 @@ export interface TaskManagerSettings {
 	defaultDuration: number;
 	calendarShowCompleted: boolean;
 }
+
+export interface RowDisplay {
+	/** "done/total" counter of subtasks. */
+	subtasks: boolean;
+	date: boolean;
+	/** Name of the note the task lives in. */
+	noteName: boolean;
+	/** Color marker / icon of the note's project. */
+	noteIcon: boolean;
+}
+
+export const ROW_DISPLAY_KEYS: (keyof RowDisplay)[] = ["subtasks", "date", "noteName", "noteIcon"];
 
 export type ViewMode = "list" | "calendar";
 export type CalendarMode = "month" | "week" | "day";

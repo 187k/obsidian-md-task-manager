@@ -18,7 +18,7 @@ import {
 import { basename } from "../services/TaskIndex";
 import type TaskManagerPlugin from "../main";
 import { DEFAULT_SETTINGS } from "../settings";
-import { GroupBy, NavPrefs, NavTarget, navKey, Priority, PRIORITIES_DESC, SCALE_STEP, SortBy, Task, ViewMode } from "../types";
+import { GroupBy, NavPrefs, NavTarget, navKey, Priority, PRIORITIES_DESC, ROW_DISPLAY_KEYS, SCALE_STEP, SortBy, Task, ViewMode } from "../types";
 import { CalendarPane } from "./CalendarPane";
 import { renderDetails } from "./DetailsPanel";
 import { confirmDelete, showTaskMenu } from "./menus";
@@ -35,6 +35,8 @@ const GROUP_OPTIONS: GroupBy[] = ["none", "date", "priority", "status", "project
 const SORT_OPTIONS: SortBy[] = ["smart", "due", "priority", "title", "file"];
 /** Below this width the side panes no longer fit next to the list and become overlays. */
 const COMPACT_WIDTH = 700;
+/** Below this width (a task manager docked in a narrow side panel) the ribbon moves to the top and chips go under the title. */
+const NARROW_WIDTH = 480;
 const RIBBON_WIDTH = 44;
 /** The list keeps at least this much room when a side pane is dragged wider. */
 const MIN_MAIN_WIDTH = 300;
@@ -65,6 +67,7 @@ export class TaskManagerView extends ItemView {
 	private order: string[] = [];
 	collapsed = new Set<string>();
 	private compact = false;
+	private narrow = false;
 	private overlay: "sidebar" | "details" | null = null;
 
 	private viewEl!: HTMLElement;
@@ -367,6 +370,7 @@ export class TaskManagerView extends ItemView {
 		this.rootEl.toggleClass("mtm-hide-sidebar", !s.showSidebar);
 		this.rootEl.toggleClass("mtm-hide-details", !s.showDetails);
 		this.rootEl.toggleClass("mtm-compact", this.compact);
+		this.rootEl.toggleClass("mtm-narrow", this.narrow);
 		this.rootEl.toggleClass("mtm-overlay-sidebar", this.compact && this.overlay === "sidebar");
 		this.rootEl.toggleClass("mtm-overlay-details", this.compact && this.overlay === "details");
 		this.rootEl.toggleClass("mtm-mode-calendar", s.viewMode === "calendar");
@@ -381,14 +385,34 @@ export class TaskManagerView extends ItemView {
 	}
 
 	private updateCompact(): void {
+		this.updateBottomInset();
 		const width = this.rootEl?.clientWidth ?? 0;
 		// A background tab reports 0; keep the previous mode until it is visible again.
 		if (width === 0) return;
 		const compact = width < COMPACT_WIDTH;
-		if (compact === this.compact) return;
+		const narrow = width < NARROW_WIDTH;
+		if (compact === this.compact && narrow === this.narrow) return;
+		if (compact !== this.compact) this.overlay = null;
 		this.compact = compact;
-		this.overlay = null;
+		this.narrow = narrow;
 		this.applyLayoutClasses();
+	}
+
+	/**
+	 * Obsidian's status bar floats over the bottom of the workspace, hiding the quick-add field of a view that
+	 * reaches the bottom of the window. Keep the view's content above it.
+	 */
+	private updateBottomInset(): void {
+		if (!this.rootEl) return;
+		const bar = document.querySelector<HTMLElement>(".status-bar");
+		let inset = 0;
+		if (bar && getComputedStyle(bar).position === "fixed") {
+			const view = this.rootEl.getBoundingClientRect();
+			const rect = bar.getBoundingClientRect();
+			const overlapsX = rect.left < view.right && rect.right > view.left;
+			if (overlapsX && view.height > 0 && rect.top < view.bottom) inset = Math.ceil(view.bottom - rect.top);
+		}
+		this.rootEl.style.setProperty("--mtm-bottom-inset", `${inset}px`);
 	}
 
 	// ---- navigation & preferences ------------------------------------------
@@ -469,6 +493,20 @@ export class TaskManagerView extends ItemView {
 				.setChecked(p.showCompleted)
 				.onClick(() => this.setPrefs({ showCompleted: !p.showCompleted })),
 		);
+		m.addSeparator();
+		m.addItem((i) => i.setTitle(t("rowDisplay")).setIsLabel(true));
+		const rd = this.plugin.settings.rowDisplay;
+		for (const key of ROW_DISPLAY_KEYS) {
+			m.addItem((i) =>
+				i
+					.setTitle(t(`rowShow_${key}`))
+					.setChecked(rd[key])
+					.onClick(async () => {
+						rd[key] = !rd[key];
+						await this.plugin.saveSettings();
+					}),
+			);
+		}
 		m.showAtMouseEvent(evt);
 	}
 

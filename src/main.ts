@@ -100,6 +100,7 @@ export default class TaskManagerPlugin extends Plugin {
 			manualProjects: [...(data.manualProjects ?? [])],
 			hiddenProjects: [...(data.hiddenProjects ?? [])],
 			navPrefs: { ...(data.navPrefs ?? {}) },
+			rowDisplay: { ...DEFAULT_SETTINGS.rowDisplay, ...(data.rowDisplay ?? {}) },
 			hiddenSmartLists: [...(data.hiddenSmartLists ?? [])],
 			home: {
 				...DEFAULT_SETTINGS.home,

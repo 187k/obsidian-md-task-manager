@@ -33,7 +33,7 @@ export function renderTaskRow(view: TaskManagerView, parent: HTMLElement, task: 
 	const main = row.createDiv({ cls: "mtm-row-main" });
 	const titleLine = main.createDiv({ cls: "mtm-row-title-line" });
 	const children = task.childIds.map((id) => index.get(id)).filter((x): x is Task => !!x);
-	if (children.length) {
+	if (children.length && settings.rowDisplay.subtasks) {
 		const done = children.filter((c) => c.status.type === "done").length;
 		const chip = titleLine.createSpan({ cls: "mtm-subtask-count" });
 		setIcon(chip.createSpan(), "list-checks");
@@ -46,7 +46,7 @@ export function renderTaskRow(view: TaskManagerView, parent: HTMLElement, task: 
 	// metadata on the right
 	const meta = row.createDiv({ cls: "mtm-row-meta" });
 	const date = effectiveDate(task);
-	if (date) {
+	if (date && settings.rowDisplay.date) {
 		const chip = meta.createSpan({ cls: "mtm-chip mtm-date" });
 		const diff = daysFromToday(date);
 		chip.toggleClass("is-overdue", isOpen(task) && diff < 0);
@@ -64,15 +64,20 @@ export function renderTaskRow(view: TaskManagerView, parent: HTMLElement, task: 
 		const r = meta.createSpan({ cls: "mtm-chip mtm-muted", attr: { "aria-label": task.recurrence } });
 		setIcon(r, "repeat");
 	}
-	const file = meta.createSpan({ cls: "mtm-chip mtm-file", attr: { "aria-label": task.path } });
-	const project = index.projectOf(task.path);
-	if (project) renderProjectMarker(file, settings, project);
-	else setIcon(file.createSpan(), "file-text");
-	file.createSpan({ text: basename(task.path) });
-	file.addEventListener("click", (e) => {
-		e.stopPropagation();
-		void view.openTask(task);
-	});
+	const { noteName, noteIcon } = settings.rowDisplay;
+	if (noteName || noteIcon) {
+		const file = meta.createSpan({ cls: "mtm-chip mtm-file", attr: { "aria-label": task.path } });
+		if (noteIcon) {
+			const project = index.projectOf(task.path);
+			if (project) renderProjectMarker(file, settings, project);
+			else setIcon(file.createSpan(), "file-text");
+		}
+		if (noteName) file.createSpan({ text: basename(task.path) });
+		file.addEventListener("click", (e) => {
+			e.stopPropagation();
+			void view.openTask(task);
+		});
+	}
 	for (const tag of task.tags) {
 		const tagEl = meta.createSpan({ cls: "mtm-tag", text: `#${tag}` });
 		tagEl.style.setProperty("--mtm-tag-color", colorFor(tag));
