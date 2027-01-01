@@ -12,10 +12,7 @@ Everything is stored in the task line itself. There is no database and no extra 
 
 [User guide](docs/user-guide.md) · [Changelog](CHANGELOG.md)
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/today-dark.png">
-  <img alt="Today list and the details of a task" src="docs/images/today.png">
-</picture>
+![Today Dark](docs/images/today-dark.png)
 
 ## Planning that notices when a day is too full
 
