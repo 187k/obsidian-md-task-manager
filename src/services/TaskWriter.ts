@@ -3,6 +3,8 @@ import { t } from "../i18n";
 import { nextOccurrence, today } from "../parser/dates";
 import * as P from "../parser/TaskParser";
 import { DateField, Priority, Task, TaskManagerSettings, TaskPatch, TaskTime } from "../types";
+import { isPostponement } from "./planning";
+import { effectiveDate, isOpen } from "./query";
 import { TaskIndex } from "./TaskIndex";
 
 /**
@@ -138,6 +140,8 @@ export class TaskWriter {
 		}
 		next = P.setDate(next, "done", null, cfg);
 		next = P.setDate(next, "cancelled", null, cfg);
+		// The new occurrence has not been put off yet.
+		next = P.setPostponed(next, 0);
 		// A block id must stay unique.
 		return next.replace(/[ \t]\^[\w-]+[ \t]*$/, "");
 	}
@@ -151,7 +155,30 @@ export class TaskWriter {
 
 	setDate(tasks: Task[], field: DateField, value: string | null): Promise<boolean> {
 		const cfg = this.cfg;
-		return this.editLines(tasks, (line) => P.setDate(line, field, value, cfg));
+		return this.editLines(tasks, (line, task) => this.countPostponement(task, P.setDate(line, field, value, cfg), cfg));
+	}
+
+	/** Moves a task to another day by changing the date it is planned by (due, else scheduled, else start). `null` clears all three. */
+	reschedule(task: Task, date: string | null): Promise<boolean> {
+		const field: DateField = task.dates.due ? "due" : task.dates.scheduled ? "scheduled" : task.dates.start ? "start" : "due";
+		const dates: TaskPatch["dates"] = date ? { [field]: date } : { due: null, scheduled: null, start: null };
+		return this.applyPatches([{ task, patch: { dates } }]);
+	}
+
+	/** Adds 1 to [postponed:: n] when the edit pushed a task that was due today or earlier into the future. */
+	private countPostponement(task: Task, line: string, cfg: P.ParserConfig): string {
+		if (!this.getSettings().trackPostponed || !isOpen(task)) return line;
+		const after = P.parseTaskLine(line, cfg);
+		if (!after || !isPostponement(effectiveDate(task), effectiveDate(after), today())) return line;
+		return P.setPostponed(line, task.postponed + 1);
+	}
+
+	setEstimate(tasks: Task[], minutes: number | null): Promise<boolean> {
+		return this.editLines(tasks, (line) => P.setEstimate(line, minutes));
+	}
+
+	resetPostponed(tasks: Task[]): Promise<boolean> {
+		return this.editLines(tasks, (line) => P.setPostponed(line, 0));
 	}
 
 	/** Applies a date/time patch per task in one write per file (used by the calendar's drag, resize and keyboard moves). */
@@ -168,7 +195,7 @@ export class TaskWriter {
 					out = P.setDate(out, field, value, cfg);
 				}
 				if (patch.time !== undefined) out = P.setTime(out, patch.time);
-				return out;
+				return this.countPostponement(task, out, cfg);
 			},
 		);
 	}

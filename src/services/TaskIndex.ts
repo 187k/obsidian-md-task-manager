@@ -139,7 +139,7 @@ export class TaskIndex extends Events {
 		if (!marker) return false;
 		const cache: CachedMetadata | null = this.app.metadataCache.getFileCache(file);
 		const tags = (cache ? getAllTags(cache) ?? [] : []).map((t) => t.replace(/^#/, "").toLowerCase());
-		const fmType = cache?.frontmatter?.type;
+		const fmType: unknown = cache?.frontmatter?.type;
 		const types = (Array.isArray(fmType) ? fmType : fmType ? [fmType] : []).map((x: unknown) => String(x).toLowerCase());
 		return tags.includes(marker) || types.includes(marker);
 	}

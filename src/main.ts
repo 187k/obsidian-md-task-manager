@@ -4,10 +4,12 @@ import { parseQuickAdd } from "./parser/quickAdd";
 import { buildParserConfig } from "./parser/TaskParser";
 import { TaskIndex } from "./services/TaskIndex";
 import { TaskWriter } from "./services/TaskWriter";
-import { DEFAULT_SETTINGS, DEFAULT_STATUSES, TaskManagerSettingTab } from "./settings";
+import { DEFAULT_SETTINGS, DEFAULT_STATUSES } from "./defaults";
+import { TaskManagerSettingTab } from "./settings";
 import { NavTarget, SCALE_MAX, SCALE_MIN, SCALE_STEP, TaskManagerSettings } from "./types";
 import { registerEmbed } from "./views/Embed";
 import { QuickAddModal } from "./views/modals";
+import { ReviewModal } from "./views/ReviewModal";
 import { TaskManagerView, VIEW_TYPE_TASK_MANAGER } from "./views/TaskManagerView";
 
 export default class TaskManagerPlugin extends Plugin {
@@ -40,6 +42,15 @@ export default class TaskManagerPlugin extends Plugin {
 					const spec = parseQuickAdd(text, buildParserConfig(this.settings));
 					if (spec.title) await this.writer.createTask(this.settings.inboxPath, spec);
 				}).open(),
+		});
+		this.addCommand({
+			id: "plan-day",
+			name: t("reviewDay"),
+			checkCallback: (checking) => {
+				if (!this.index.ready) return false;
+				if (!checking) this.reviewDay();
+				return true;
+			},
 		});
 		this.addCommand({
 			id: "zoom-in",
@@ -237,6 +248,10 @@ export default class TaskManagerPlugin extends Plugin {
 		}
 		await workspace.revealLeaf(leaf);
 		if (nav && leaf.view instanceof TaskManagerView) leaf.view.setNav(nav);
+	}
+
+	reviewDay(): void {
+		new ReviewModal(this).open();
 	}
 
 	openSettings(): void {

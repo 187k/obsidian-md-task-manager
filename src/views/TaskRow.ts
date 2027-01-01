@@ -1,8 +1,11 @@
 import { setIcon } from "obsidian";
 import { daysFromToday, displayDate } from "../parser/dates";
 import { effectiveDate, isOpen } from "../services/query";
+import { isStuck } from "../services/planning";
 import { basename } from "../services/TaskIndex";
+import { t } from "../i18n";
 import { Task } from "../types";
+import { displayDuration } from "./LoadBar";
 import { showCheckboxMenu } from "./menus";
 import { colorFor, plainText, renderCheckbox, renderProjectMarker } from "./render";
 import { DND_TAG, DND_TASKS, TaskManagerView } from "./TaskManagerView";
@@ -59,6 +62,17 @@ export function renderTaskRow(view: TaskManagerView, parent: HTMLElement, task: 
 		tm.toggleClass("is-overdue", isOpen(task) && !!date && daysFromToday(date) < 0);
 		setIcon(tm.createSpan(), "clock");
 		tm.createSpan({ text: task.time.end ? `${task.time.start}–${task.time.end}` : task.time.start });
+	}
+	if (task.estimate) {
+		const est = meta.createSpan({ cls: "mtm-chip mtm-estimate", attr: { "aria-label": t("estimate") } });
+		setIcon(est.createSpan(), "timer");
+		est.createSpan({ text: displayDuration(task.estimate) });
+	}
+	if (task.postponed && isOpen(task)) {
+		const put = meta.createSpan({ cls: "mtm-chip mtm-postponed", attr: { "aria-label": t("postponedTimes", { n: task.postponed }) } });
+		put.toggleClass("is-stuck", isStuck(task));
+		setIcon(put.createSpan(), "redo-2");
+		put.createSpan({ text: String(task.postponed) });
 	}
 	if (task.recurrence) {
 		const r = meta.createSpan({ cls: "mtm-chip mtm-muted", attr: { "aria-label": task.recurrence } });

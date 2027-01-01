@@ -1,3 +1,5 @@
+import { getLanguage } from "obsidian";
+
 const en = {
 	pluginName: "Task manager",
 	openView: "Open task manager",
@@ -26,7 +28,7 @@ const en = {
 
 	filterPlaceholder: "Filter…",
 	addTask: "Add task",
-	addTaskPlaceholder: "Task name — #tag, !high, today, tomorrow, 2026-01-31",
+	addTaskPlaceholder: "Task name — #tag, !high, ~30m, tomorrow, 10:00",
 	noTasks: "No tasks here",
 	noTaskSelected: "No task selected",
 	noTaskSelectedHint: "Click a task to view and edit details",
@@ -105,7 +107,6 @@ const en = {
 	movedTo: "Moved to {path}",
 
 	// settings
-	s_general: "General",
 	s_language: "Language",
 	s_languageDesc: "Interface language. \"Auto\" follows Obsidian's language.",
 	s_inboxPath: "Inbox note",
@@ -234,8 +235,33 @@ const en = {
 	s_sidebarLists: "Lists in the sidebar",
 	s_sidebarListsDesc: "Uncheck a list to hide it from the sidebar.",
 	embedOpen: "Open in task manager",
-	embedUnknown: "Unknown list \"{v}\". Use home, inbox, today, upcoming, all, project: <path> or tag: <tag>.",
+	embedUnknown: "Unknown list \"{v}\". Use home, inbox, today, upcoming, stuck, all, project: <path> or tag: <tag>.",
 	embedMore: "{n} more…",
+	// planning
+	stuck: "Stuck",
+	estimate: "Estimate",
+	postponed: "Put off",
+	postponedTimes: "Put off {n}×",
+	resetCounter: "Reset counter",
+	hourShort: "h",
+	minuteShort: "m",
+	loadOf: "{used} of {capacity}",
+	loadOver: "{n} over",
+	loadUnestimated: "{n} without an estimate",
+	reviewDay: "Plan my day",
+	reviewFinished: "The day is planned.",
+	reviewEmpty: "Nothing to plan: no overdue, today or undated inbox tasks.",
+	reviewDrop: "Drop it",
+	reviewStuck: "You have put this off {n} times. What is the smallest first step?",
+	reviewFirstStep: "Add it as a subtask and press Enter…",
+	back: "Back",
+	skip: "Skip",
+	close: "Close",
+	s_planning: "Planning",
+	s_capacity: "Daily capacity (hours)",
+	s_capacityDesc: "How much planned work fits into a day. Days above it are highlighted. 0 hides the day load.",
+	s_trackPostponed: "Count postponements",
+	s_trackPostponedDesc: "When a task that is due today or overdue is moved to a later day, add 1 to its [postponed:: n] field. After 3 it appears in Stuck.",
 };
 
 export type I18nKey = keyof typeof en;
@@ -346,7 +372,6 @@ const ru: Record<I18nKey, string> = {
 	taskAdded: "Задача добавлена в {path}",
 	movedTo: "Перемещено в {path}",
 
-	s_general: "Основное",
 	s_language: "Язык",
 	s_languageDesc: "Язык интерфейса. «Авто» — как в Obsidian.",
 	s_inboxPath: "Заметка «Входящие»",
@@ -472,25 +497,44 @@ const ru: Record<I18nKey, string> = {
 	s_sidebarLists: "Списки в боковой панели",
 	s_sidebarListsDesc: "Снимите галочку, чтобы скрыть список из боковой панели.",
 	embedOpen: "Открыть в менеджере задач",
-	embedUnknown: "Неизвестный список «{v}». Используйте home, inbox, today, upcoming, all, project: <путь> или tag: <тег>.",
+	embedUnknown: "Неизвестный список «{v}». Используйте home, inbox, today, upcoming, stuck, all, project: <путь> или tag: <тег>.",
 	embedMore: "Ещё {n}…",
+	// planning
+	stuck: "Застряло",
+	estimate: "Оценка",
+	postponed: "Отложено",
+	postponedTimes: "Отложено раз: {n}",
+	resetCounter: "Сбросить счётчик",
+	hourShort: " ч",
+	minuteShort: " мин",
+	loadOf: "{used} из {capacity}",
+	loadOver: "лишние {n}",
+	loadUnestimated: "без оценки: {n}",
+	reviewDay: "Спланировать день",
+	reviewFinished: "День спланирован.",
+	reviewEmpty: "Планировать нечего: нет просроченных, сегодняшних задач и задач без даты во «Входящих».",
+	reviewDrop: "Отказаться",
+	reviewStuck: "Отложено раз: {n}. Какой самый маленький первый шаг?",
+	reviewFirstStep: "Добавьте его подзадачей и нажмите Enter…",
+	back: "Назад",
+	skip: "Пропустить",
+	close: "Закрыть",
+	s_planning: "Планирование",
+	s_capacity: "Ёмкость дня (часы)",
+	s_capacityDesc: "Сколько запланированной работы помещается в день. Перегруженные дни выделяются. 0 — не показывать загрузку.",
+	s_trackPostponed: "Считать переносы",
+	s_trackPostponedDesc: "Когда сегодняшняя или просроченная задача переносится на более поздний день, её поле [postponed:: n] увеличивается на 1. После 3 переносов она попадает в «Застряло».",
 };
 
 let current: Record<I18nKey, string> = en;
-let currentLang: "en" | "ru" = "en";
 
 export function setLanguage(lang: "auto" | "en" | "ru"): void {
 	let resolved = lang;
 	if (resolved === "auto") {
-		const obsidianLang = window.localStorage.getItem("language") ?? "en";
+		const obsidianLang = getLanguage();
 		resolved = obsidianLang.startsWith("ru") ? "ru" : "en";
 	}
-	currentLang = resolved;
 	current = resolved === "ru" ? ru : en;
-}
-
-export function getLanguage(): "en" | "ru" {
-	return currentLang;
 }
 
 export function t(key: I18nKey, vars?: Record<string, string | number>): string {

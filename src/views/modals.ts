@@ -1,4 +1,5 @@
 import { App, FuzzySuggestModal, getIconIds, Modal, setIcon, Setting } from "obsidian";
+import { run } from "../async";
 import { t } from "../i18n";
 import type TaskManagerPlugin from "../main";
 import { today } from "../parser/dates";
@@ -11,7 +12,7 @@ export class DatePickerModal extends Modal {
 	constructor(
 		app: App,
 		private initial: string | undefined,
-		private onPick: (iso: string | null) => void,
+		private onPick: (iso: string | null) => unknown,
 	) {
 		super(app);
 	}
@@ -47,7 +48,7 @@ export class ConfirmModal extends Modal {
 	constructor(
 		app: App,
 		private message: string,
-		private onConfirm: () => void,
+		private onConfirm: () => unknown,
 	) {
 		super(app);
 	}
@@ -77,7 +78,7 @@ export class TagSuggestModal extends FuzzySuggestModal<string> {
 	constructor(
 		app: App,
 		private tags: string[],
-		private onPick: (tag: string) => void,
+		private onPick: (tag: string) => unknown,
 	) {
 		super(app);
 		this.setPlaceholder(t("addTag"));
@@ -103,7 +104,7 @@ export class FileSuggestModal extends FuzzySuggestModal<string> {
 	constructor(
 		app: App,
 		private paths: string[],
-		private onPick: (path: string) => void,
+		private onPick: (path: string) => unknown,
 		placeholder: string,
 	) {
 		super(app);
@@ -129,7 +130,7 @@ export class ProjectNoteSuggestModal extends FuzzySuggestModal<string> {
 		app: App,
 		private paths: string[],
 		private newNoteFolder: string,
-		private onPick: (path: string, create: boolean) => void,
+		private onPick: (path: string, create: boolean) => unknown,
 	) {
 		super(app);
 		this.setPlaceholder(t("addProjectPlaceholder"));
@@ -177,14 +178,14 @@ export class QuickAddModal extends Modal {
 			cls: "mtm-quickadd-modal-input",
 			attr: { placeholder: t("addTaskPlaceholder") },
 		});
-		input.addEventListener("keydown", async (e) => {
+		input.addEventListener("keydown", run(async (e) => {
 			if (e.key === "Enter" && !e.isComposing && input.value.trim()) {
 				e.preventDefault();
 				const text = input.value;
 				this.close();
 				await this.onSubmit(text);
 			}
-		});
+		}));
 		window.setTimeout(() => input.focus(), 0);
 	}
 
@@ -258,7 +259,7 @@ export class ProjectStyleModal extends Modal {
 		app: App,
 		private path: string,
 		initial: ProjectStyle | undefined,
-		private onSave: (style: ProjectStyle) => void,
+		private onSave: (style: ProjectStyle) => unknown,
 	) {
 		super(app);
 		this.style = { ...initial };
@@ -386,7 +387,7 @@ export function renderHomeSettings(el: HTMLElement, plugin: TaskManagerPlugin): 
 	new Setting(el).setName(t("s_homePriority")).addDropdown((d) => {
 		for (const p of [...PRIORITIES_DESC].reverse()) d.addOption(String(p), p === Priority.Lowest ? t("anyPriority") : `≥ ${priorityLabel(p)}`);
 		d.setValue(String(home.minPriority)).onChange(async (v) => {
-			home.minPriority = Number(v) as Priority;
+			home.minPriority = Number(v);
 			await save();
 		});
 	});
@@ -416,10 +417,10 @@ export function renderHomeSettings(el: HTMLElement, plugin: TaskManagerPlugin): 
 		const cb = row.createEl("input", { type: "checkbox" });
 		cb.checked = home.projects.includes(path);
 		row.createSpan({ text: basename(path) });
-		cb.addEventListener("change", async () => {
+		cb.addEventListener("change", run(async () => {
 			home.projects = cb.checked ? [...home.projects, path] : home.projects.filter((p) => p !== path);
 			await save();
-		});
+		}));
 	}
 
 	new Setting(el)
@@ -439,10 +440,10 @@ export function renderHomeSettings(el: HTMLElement, plugin: TaskManagerPlugin): 
 		const cb = row.createEl("input", { type: "checkbox" });
 		cb.checked = !s.hiddenSmartLists.includes(l);
 		row.createSpan({ text: t(l) });
-		cb.addEventListener("change", async () => {
+		cb.addEventListener("change", run(async () => {
 			s.hiddenSmartLists = cb.checked ? s.hiddenSmartLists.filter((x) => x !== l) : [...s.hiddenSmartLists, l];
 			await save();
-		});
+		}));
 	}
 }
 

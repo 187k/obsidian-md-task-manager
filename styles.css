@@ -992,6 +992,7 @@
 	padding-bottom: 4px;
 }
 .mtm-cal-weeknum {
+	grid-row: 1 / -1;
 	grid-column: 1;
 	display: flex;
 	align-items: center;
@@ -1014,6 +1015,7 @@
 	background: color-mix(in srgb, var(--interactive-accent) 18%, transparent);
 }
 .mtm-cal-daynum {
+	grid-row: 1;
 	z-index: 1;
 	justify-self: start;
 	margin: 4px 6px 2px;
@@ -1995,4 +1997,160 @@
 }
 .mtm-root.mtm-narrow .mtm-quickadd {
 	margin: 6px 8px 10px;
+}
+
+/* ---- planning: day load, estimates, postponements, "Plan my day" --------- */
+
+.mtm-load-strip {
+	padding: 8px 16px;
+	border-bottom: 1px solid var(--mtm-divider);
+}
+.mtm-load {
+	--mtm-load-color: var(--interactive-accent);
+	display: flex;
+	flex-direction: column;
+	gap: 5px;
+	font-size: var(--font-ui-smaller);
+}
+.mtm-load.is-over {
+	--mtm-load-color: var(--text-error);
+}
+.mtm-load-track {
+	display: flex;
+	height: 6px;
+	border-radius: 3px;
+	overflow: hidden;
+	background: var(--background-modifier-border);
+}
+.mtm-load-done,
+.mtm-load-open {
+	width: var(--mtm-load-size, 0);
+	background: var(--mtm-load-color);
+}
+.mtm-load-done {
+	background: var(--color-green);
+}
+.mtm-load-text {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 2px 12px;
+	font-variant-numeric: tabular-nums;
+}
+.mtm-load-over {
+	color: var(--text-error);
+	font-weight: var(--font-semibold);
+}
+.mtm-load-chip {
+	font-size: var(--font-ui-smaller);
+	font-weight: normal;
+	font-variant-numeric: tabular-nums;
+	letter-spacing: normal;
+	text-transform: none;
+	white-space: nowrap;
+	color: var(--text-faint);
+}
+.mtm-group-header .mtm-load-chip {
+	margin-left: auto;
+}
+.mtm-load-chip.is-over,
+.mtm-postponed.is-stuck {
+	color: var(--text-error);
+}
+.mtm-cal-load {
+	grid-row: 1;
+	z-index: 1;
+	justify-self: end;
+	margin: 4px 6px 2px;
+}
+.mtm-review-modal {
+	width: min(560px, 94vw);
+}
+.mtm-review-modal:focus {
+	outline: none;
+}
+.mtm-review-card {
+	margin: 16px 0;
+	padding: 16px;
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--radius-l);
+	background: var(--background-secondary);
+}
+.mtm-review-progress {
+	font-size: var(--font-ui-smaller);
+	font-variant-numeric: tabular-nums;
+	color: var(--text-muted);
+}
+.mtm-review-title {
+	margin: 4px 0 8px;
+	font-size: var(--font-ui-large);
+	font-weight: var(--font-semibold);
+	overflow-wrap: anywhere;
+}
+.mtm-review-meta,
+.mtm-review-estimates {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px 12px;
+	font-size: var(--font-ui-smaller);
+}
+.mtm-review-estimates {
+	gap: 6px;
+	margin-top: 14px;
+}
+.mtm-review-estimate.is-active {
+	background: var(--interactive-accent);
+	color: var(--text-on-accent);
+}
+.mtm-review-stuck {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	margin-top: 14px;
+	padding: 10px 12px;
+	border-radius: var(--radius-m);
+	background: color-mix(in srgb, var(--text-error) 10%, transparent);
+}
+.mtm-review-stuck input {
+	width: 100%;
+}
+.mtm-review-subtasks {
+	margin: 12px 0 0;
+	color: var(--text-muted);
+	font-size: var(--font-ui-small);
+}
+.mtm-review-actions {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+	gap: 8px;
+}
+.mtm-review-actions button {
+	justify-content: flex-start;
+	gap: 8px;
+	height: auto;
+	min-height: 36px;
+}
+.mtm-review-actions kbd {
+	margin-left: auto;
+	opacity: 0.7;
+}
+.mtm-review-icon {
+	display: inline-flex;
+}
+.mtm-review-icon svg {
+	width: 16px;
+	height: 16px;
+}
+.mtm-review-nav {
+	display: flex;
+	justify-content: space-between;
+	margin-top: 12px;
+}
+.mtm-review-close {
+	margin-top: 16px;
+}
+.mtm-cal-week > .mtm-cal-cell,
+.mtm-cal-allday > .mtm-cal-cell,
+.mtm-cal-allday > .mtm-cal-gutter-label {
+	grid-row: 1 / -1;
 }

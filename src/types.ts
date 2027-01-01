@@ -68,6 +68,10 @@ export interface Task {
 	/** Leading "10:00" / "10:00 - 11:30" in the task text. */
 	time?: TaskTime;
 	recurrence?: string;
+	/** Estimated length in minutes, from [estimate:: 30m]. */
+	estimate?: number;
+	/** How many times the task was put off, from [postponed:: 2]. */
+	postponed: number;
 	blockId?: string;
 	/** Heading chain above the task, outermost first. */
 	headers: string[];
@@ -115,8 +119,8 @@ export const SCALE_MIN = 0.7;
 export const SCALE_MAX = 1.6;
 export const SCALE_STEP = 0.1;
 
-export type SmartList = "home" | "inbox" | "today" | "upcoming" | "all";
-export const SMART_LISTS: SmartList[] = ["home", "inbox", "today", "upcoming", "all"];
+export type SmartList = "home" | "inbox" | "today" | "upcoming" | "stuck" | "all";
+export const SMART_LISTS: SmartList[] = ["home", "inbox", "today", "upcoming", "stuck", "all"];
 
 export interface TaskManagerSettings {
 	language: "auto" | "en" | "ru";
@@ -169,6 +173,10 @@ export interface TaskManagerSettings {
 	/** Minutes a timed task without an end time occupies in the calendar. */
 	defaultDuration: number;
 	calendarShowCompleted: boolean;
+	/** Minutes of work that fit into a day; 0 turns the day load off. */
+	dailyCapacity: number;
+	/** Count how often a task is put off, in [postponed:: n]. */
+	trackPostponed: boolean;
 }
 
 export interface RowDisplay {
@@ -192,6 +200,7 @@ export type NavTarget =
 	| { kind: "inbox" }
 	| { kind: "today" }
 	| { kind: "upcoming" }
+	| { kind: "stuck" }
 	| { kind: "all" }
 	| { kind: "tag"; tag: string }
 	| { kind: "project"; path: string };

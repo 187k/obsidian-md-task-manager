@@ -54,8 +54,8 @@ export function toItem(task: Task, defaultDuration: number): CalItem | null {
 	let e = 0;
 	if (task.time) {
 		s = toMinutes(task.time.start);
-		e = task.time.end ? toMinutes(task.time.end) : s + defaultDuration;
-		if (e <= s) e = s + defaultDuration;
+		e = task.time.end ? toMinutes(task.time.end) : s + (task.estimate ?? defaultDuration);
+		if (e <= s) e = s + (task.estimate ?? defaultDuration);
 		e = Math.min(e, DAY_MINUTES);
 	}
 	if (start && due && start < due) {
@@ -184,7 +184,7 @@ export function moveByDays(task: Task, delta: number): TaskPatch {
 
 /** Drop into the hour grid at `date` / `startMin`. A multi-day bar collapses into a single-day time block. */
 export function moveToTime(item: CalItem, date: string, startMin: number, defaultDuration: number): TaskPatch {
-	const duration = item.timed ? item.endMin - item.startMin : defaultDuration;
+	const duration = item.timed ? item.endMin - item.startMin : item.task.estimate ?? defaultDuration;
 	const s = Math.max(0, Math.min(DAY_MINUTES - SNAP_MINUTES, snap(startMin)));
 	const e = Math.min(DAY_MINUTES, s + duration);
 	const dates = item.span ? { start: null, due: date } : moveByDays(item.task, diffDays(item.start, date)).dates;

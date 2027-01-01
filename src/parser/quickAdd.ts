@@ -1,5 +1,6 @@
 import { Priority, TaskTime } from "../types";
 import { parseDateWord } from "./dates";
+import { parseDuration } from "./duration";
 import { parseTimeWord } from "./time";
 import { NewTaskSpec, ParserConfig } from "./TaskParser";
 
@@ -15,7 +16,8 @@ const NUMERIC_PRIORITY: Record<string, Priority> = {
  * Todoist-style quick add:
  *   "Write report #work/dev !high tomorrow"  →  title "Write report", tag, priority, due date.
  * Recognised tokens: #tag, !keyword or !1–!5, one date word (today, tomorrow, mon…sun,
- * сегодня, завтра, пн…вс, or YYYY-MM-DD) and one time (10:00 or 10:00-11:30).
+ * сегодня, завтра, пн…вс, or YYYY-MM-DD), one time (10:00 or 10:00-11:30)
+ * and one estimate (~30m, ~1h30m).
  * Everything else stays in the title.
  */
 export function parseQuickAdd(text: string, cfg: ParserConfig): NewTaskSpec {
@@ -23,6 +25,7 @@ export function parseQuickAdd(text: string, cfg: ParserConfig): NewTaskSpec {
 	let priority: Priority | undefined;
 	let due: string | undefined;
 	let time: TaskTime | undefined;
+	let estimate: number | undefined;
 	const rest: string[] = [];
 
 	for (const word of text.trim().split(/\s+/)) {
@@ -35,6 +38,13 @@ export function parseQuickAdd(text: string, cfg: ParserConfig): NewTaskSpec {
 			const p = NUMERIC_PRIORITY[key] ?? cfg.priorityByKeyword.get(key);
 			if (p !== undefined) {
 				priority = p;
+				continue;
+			}
+		}
+		if (!estimate && word.startsWith("~")) {
+			const minutes = parseDuration(word.slice(1));
+			if (minutes) {
+				estimate = minutes;
 				continue;
 			}
 		}
@@ -56,5 +66,6 @@ export function parseQuickAdd(text: string, cfg: ParserConfig): NewTaskSpec {
 	}
 	const spec: NewTaskSpec = { title: rest.join(" "), tags, priority, due };
 	if (time) spec.time = time;
+	if (estimate) spec.estimate = estimate;
 	return spec;
 }

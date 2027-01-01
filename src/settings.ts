@@ -1,64 +1,10 @@
-import { App, PluginSettingTab, Setting, setIcon } from "obsidian";
+import { App, moment, PluginSettingTab, Setting, setIcon } from "obsidian";
+import { DEFAULT_STATUSES } from "./defaults";
+import { run } from "./async";
 import { t } from "./i18n";
 import type TaskManagerPlugin from "./main";
 import { renderHomeSettings } from "./views/modals";
-import { Priority, PRIORITIES_DESC, ROW_DISPLAY_KEYS, StatusDef, StatusType, TaskManagerSettings } from "./types";
-
-export const DEFAULT_STATUSES: StatusDef[] = [
-	{ symbol: " ", name: "To do", type: "todo", icon: "" },
-	{ symbol: "/", name: "In progress", type: "in_progress", icon: "" },
-	{ symbol: "?", name: "Review", type: "in_progress", icon: "eye" },
-	{ symbol: "!", name: "Important", type: "todo", icon: "alert-circle" },
-	{ symbol: ">", name: "Rescheduled", type: "todo", icon: "corner-up-right" },
-	{ symbol: "x", name: "Done", type: "done", icon: "" },
-	{ symbol: "X", name: "Done", type: "done", icon: "" },
-	{ symbol: "-", name: "Cancelled", type: "cancelled", icon: "" },
-];
-
-export const DEFAULT_SETTINGS: TaskManagerSettings = {
-	language: "auto",
-	inboxPath: "Inbox.md",
-	untaggedIsInbox: false,
-	projectFolders: [],
-	projectTag: "project",
-	manualProjects: [],
-	hiddenProjects: [],
-	excludeFolders: [".trash"],
-	globalFilter: "",
-	metadataFormat: "tasks",
-	setDoneDate: true,
-	setCreatedDate: false,
-	dateDisplayFormat: "ddd D MMM",
-	priorityKeywords: {
-		[Priority.Highest]: "highest, urgent, критический",
-		[Priority.High]: "high, h, высокий",
-		[Priority.Medium]: "medium, med, m, средний",
-		[Priority.Normal]: "normal, none, обычный",
-		[Priority.Low]: "low, l, низкий",
-		[Priority.Lowest]: "lowest, минимальный",
-	},
-	statuses: DEFAULT_STATUSES,
-	pinnedTags: [],
-	navPrefs: {},
-	showSidebar: true,
-	showDetails: true,
-	showFilters: false,
-	sidebarWidth: 240,
-	detailsWidth: 320,
-	rowDisplay: { subtasks: true, date: true, noteName: true, noteIcon: true },
-	uiScale: 1,
-	startScreen: "home",
-	hiddenSmartLists: [],
-	home: { dateScope: "week", projects: [], tags: [], minPriority: Priority.Lowest, includeInbox: true },
-	projectNotes: {},
-	projectStyles: {},
-	openOnStartup: false,
-	viewMode: "list",
-	calendarView: "month",
-	weekStart: 1,
-	defaultDuration: 60,
-	calendarShowCompleted: true,
-};
+import { PRIORITIES_DESC, ROW_DISPLAY_KEYS, StatusType, TaskManagerSettings } from "./types";
 
 const splitList = (v: string) =>
 	v
@@ -78,9 +24,6 @@ export class TaskManagerSettingTab extends PluginSettingTab {
 		const { containerEl } = this;
 		const s = this.plugin.settings;
 		containerEl.empty();
-
-		// ---- General ----
-		new Setting(containerEl).setName(t("s_general")).setHeading();
 
 		new Setting(containerEl)
 			.setName(t("s_language"))
@@ -195,6 +138,35 @@ export class TaskManagerSettingTab extends PluginSettingTab {
 		new Setting(containerEl).setName(t("s_home")).setHeading();
 		renderHomeSettings(containerEl, this.plugin);
 
+		// ---- Planning ----
+		new Setting(containerEl).setName(t("s_planning")).setHeading();
+
+		new Setting(containerEl)
+			.setName(t("s_capacity"))
+			.setDesc(t("s_capacityDesc"))
+			.addText((x) =>
+				x
+					.setPlaceholder("6")
+					.setValue(String(s.dailyCapacity / 60))
+					.onChange(async (v) => {
+						const hours = Number(v.trim().replace(",", "."));
+						if (v.trim() && hours >= 0 && hours <= 24) {
+							s.dailyCapacity = Math.round(hours * 60);
+							await this.plugin.saveSettings();
+						}
+					}),
+			);
+
+		new Setting(containerEl)
+			.setName(t("s_trackPostponed"))
+			.setDesc(t("s_trackPostponedDesc"))
+			.addToggle((x) =>
+				x.setValue(s.trackPostponed).onChange(async (v) => {
+					s.trackPostponed = v;
+					await this.plugin.saveSettings();
+				}),
+			);
+
 		// ---- Metadata ----
 		new Setting(containerEl).setName(t("s_metadata")).setHeading();
 
@@ -233,7 +205,7 @@ export class TaskManagerSettingTab extends PluginSettingTab {
 
 		const fmt = new Setting(containerEl).setName(t("s_dateFormat"));
 		const preview = createSpan({ cls: "mtm-setting-preview" });
-		const updatePreview = () => preview.setText(" → " + window.moment().format(s.dateDisplayFormat));
+		const updatePreview = () => preview.setText(" → " + moment().format(s.dateDisplayFormat));
 		fmt.setDesc(createFragment((f) => {
 			f.appendText(t("s_dateFormatDesc"));
 			f.append(preview);
@@ -363,26 +335,26 @@ export class TaskManagerSettingTab extends PluginSettingTab {
 
 			const sym = row.createEl("input", { type: "text", value: status.symbol, cls: "mtm-status-symbol" });
 			sym.maxLength = 1;
-			sym.addEventListener("change", async () => {
+			sym.addEventListener("change", run(async () => {
 				status.symbol = sym.value.length ? sym.value[0] : " ";
 				await save();
-			});
+			}));
 
 			const name = row.createEl("input", { type: "text", value: status.name });
-			name.addEventListener("change", async () => {
+			name.addEventListener("change", run(async () => {
 				status.name = name.value;
 				await save();
-			});
+			}));
 
 			const type = row.createEl("select", { cls: "dropdown" });
 			for (const ty of ["todo", "in_progress", "done", "cancelled"] as StatusType[]) {
 				type.createEl("option", { value: ty, text: t(`type_${ty}`) });
 			}
 			type.value = status.type;
-			type.addEventListener("change", async () => {
+			type.addEventListener("change", run(async () => {
 				status.type = type.value as StatusType;
 				await save();
-			});
+			}));
 
 			const iconCell = row.createDiv({ cls: "mtm-status-icon-cell" });
 			const icon = iconCell.createEl("input", { type: "text", value: status.icon, placeholder: "lucide id" });
@@ -392,19 +364,19 @@ export class TaskManagerSettingTab extends PluginSettingTab {
 				if (status.icon) setIcon(iconPreview, status.icon);
 			};
 			showIcon();
-			icon.addEventListener("change", async () => {
+			icon.addEventListener("change", run(async () => {
 				status.icon = icon.value.trim();
 				showIcon();
 				await save();
-			});
+			}));
 
 			const del = row.createEl("button", { cls: "clickable-icon", attr: { "aria-label": "Delete" } });
 			setIcon(del, "trash-2");
-			del.addEventListener("click", async () => {
+			del.addEventListener("click", run(async () => {
 				s.statuses.splice(i, 1);
 				await save();
 				this.display();
-			});
+			}));
 		});
 
 		new Setting(containerEl)

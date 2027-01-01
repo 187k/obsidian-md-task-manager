@@ -7,6 +7,7 @@ import {
 	TaskManagerSettings,
 	TaskTime,
 } from "../types";
+import { parseDuration, serializeDuration } from "./duration";
 import { formatTime, splitTime } from "./time";
 
 /** Settings-derived lookup tables used by the parser and line editors. */
@@ -81,6 +82,8 @@ const DATE_KEYS: Record<DateField, string[]> = {
 };
 
 const RECUR_KEYS = ["repeat", "recurrence", "recurs"];
+const ESTIMATE_KEYS = ["estimate", "est"];
+const POSTPONED_KEYS = ["postponed"];
 
 const ALL_EMOJI = [
 	...PRIORITY_EMOJI.map(([e]) => e),
@@ -111,7 +114,8 @@ const TOKEN_ALTS = [
 ];
 
 const TRAILING_TOKEN = new RegExp(`(?:^|[ \\t])(${TOKEN_ALTS.join("|")})[ \\t]*$`, "u");
-const ANY_TOKEN = new RegExp(`(?:^|(?<=[ \\t]))(?:${TOKEN_ALTS.join("|")})`, "gu");
+// Consumes the space before the token: lookbehind would crash the plugin on iOS before 16.4.
+const ANY_TOKEN = new RegExp(`(?:^|[ \\t])(?:${TOKEN_ALTS.join("|")})`, "gu");
 
 const TAG_RE = /(?:^|[ \t])#([\p{L}\p{N}_\-/]*[\p{L}_\-/][\p{L}\p{N}_\-/]*)/gu;
 const BLOCK_ID_RE = /[ \t]\^([\w-]+)[ \t]*$/;
@@ -132,6 +136,8 @@ interface InlineMeta {
 	priority?: Priority;
 	dates: Partial<Record<DateField, string>>;
 	recurrence?: string;
+	estimate?: number;
+	postponed?: number;
 }
 
 function readFields(body: string, cfg: ParserConfig): InlineMeta {
@@ -161,6 +167,14 @@ function readFields(body: string, cfg: ParserConfig): InlineMeta {
 		}
 		if (RECUR_KEYS.includes(k)) {
 			meta.recurrence = v;
+			return;
+		}
+		if (ESTIMATE_KEYS.includes(k)) {
+			meta.estimate = parseDuration(v) ?? meta.estimate;
+			return;
+		}
+		if (POSTPONED_KEYS.includes(k)) {
+			if (/^\d{1,4}$/.test(v)) meta.postponed = Number(v);
 			return;
 		}
 		for (const [field, keys] of Object.entries(DATE_KEYS) as [DateField, string[]][]) {
@@ -234,6 +248,8 @@ export function parseTaskLine(
 		dates: meta.dates,
 		time,
 		recurrence: meta.recurrence,
+		estimate: meta.estimate,
+		postponed: meta.postponed ?? 0,
 		blockId,
 	};
 }
@@ -408,6 +424,45 @@ export function setRecurrence(line: string, rule: string | null, cfg: ParserConf
 	return join(parts.prefix, body);
 }
 
+/** Splits the trailing metadata (dates, tags, fields, block id) off the text of a task. */
+function peelMetadata(body: string): { text: string; suffix: string } {
+	let text = body;
+	let suffix = "";
+	for (;;) {
+		const m = TRAILING_TOKEN.exec(text);
+		if (!m || m[1].length === 0) break;
+		const start = text.length - m[0].length;
+		suffix = text.slice(start).trim() + (suffix ? " " + suffix : "");
+		text = text.slice(0, start);
+	}
+	return { text, suffix };
+}
+
+/**
+ * Sets a field that only this plugin knows. It goes right after the text, before any other metadata:
+ * the Tasks plugin reads a line from its end and stops at the first thing it does not recognise,
+ * so an unknown field after a date would hide that date from it.
+ */
+function setOwnField(line: string, keys: string[], value: string | null): string {
+	const parts = splitLine(line);
+	if (!parts) return line;
+	const names = keys.join("|");
+	const body = parts.body
+		.replace(new RegExp(`[ \\t]*[[(][ \\t]*(?:${names})[ \\t]*::[^\\])]*[\\])]`, "gi"), "")
+		.replace(new RegExp(`(^|[ \\t])(?:${names})::[ \\t]*[^\\s\\])]+`, "gi"), "$1");
+	if (value === null) return join(parts.prefix, body);
+	const { text, suffix } = peelMetadata(body);
+	return join(parts.prefix, `${text.trimEnd()} [${keys[0]}:: ${value}] ${suffix}`);
+}
+
+export function setEstimate(line: string, minutes: number | null): string {
+	return setOwnField(line, ESTIMATE_KEYS, minutes ? serializeDuration(minutes) : null);
+}
+
+export function setPostponed(line: string, count: number): string {
+	return setOwnField(line, POSTPONED_KEYS, count > 0 ? String(count) : null);
+}
+
 export function normalizeTag(tag: string): string {
 	return tag.trim().replace(/^#+/, "").replace(/\s+/g, "-");
 }
@@ -435,16 +490,8 @@ export function setTitle(line: string, newTitle: string): string {
 	const parts = splitLine(line);
 	if (!parts) return line;
 	const { time, rest } = splitTime(parts.body);
-	let desc = rest;
-	let suffix = "";
-	for (;;) {
-		const m = TRAILING_TOKEN.exec(desc);
-		if (!m || m[1].length === 0) break;
-		const start = desc.length - m[0].length;
-		suffix = desc.slice(start).trim() + (suffix ? " " + suffix : "");
-		desc = desc.slice(0, start);
-	}
-	const midTokens = (desc.match(ANY_TOKEN) ?? []).filter((tok) => !newTitle.includes(tok));
+	const { text: desc, suffix } = peelMetadata(rest);
+	const midTokens = (desc.match(ANY_TOKEN) ?? []).map((tok) => tok.trim()).filter((tok) => !newTitle.includes(tok));
 	const body = [time ? formatTime(time) : "", newTitle.trim(), ...midTokens, suffix].filter(Boolean).join(" ");
 	return join(parts.prefix, body);
 }
@@ -465,6 +512,7 @@ export interface NewTaskSpec {
 	due?: string;
 	start?: string;
 	time?: TaskTime;
+	estimate?: number;
 	created?: string;
 }
 
@@ -476,5 +524,6 @@ export function buildTaskLine(spec: NewTaskSpec, cfg: ParserConfig): string {
 	if (spec.created) line = setDate(line, "created", spec.created, cfg);
 	if (spec.start) line = setDate(line, "start", spec.start, cfg);
 	if (spec.due) line = setDate(line, "due", spec.due, cfg);
+	if (spec.estimate) line = setEstimate(line, spec.estimate);
 	return line;
 }

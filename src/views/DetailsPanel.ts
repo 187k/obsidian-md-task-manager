@@ -1,5 +1,6 @@
 import { setIcon } from "obsidian";
 import { t } from "../i18n";
+import { parseDuration, serializeDuration } from "../parser/duration";
 import { priorityLabel } from "../services/query";
 import { basename } from "../services/TaskIndex";
 import { DateField, Priority, PRIORITIES_DESC, Task } from "../types";
@@ -35,8 +36,8 @@ function editable(
 	const ta = parent.createEl("textarea", { cls: opts.cls, attr: { rows: "1", placeholder: opts.placeholder ?? "" } });
 	ta.value = value;
 	const grow = () => {
-		ta.style.height = "auto";
-		ta.style.height = `${ta.scrollHeight}px`;
+		ta.style.removeProperty("height");
+		ta.setCssProps({ height: `${ta.scrollHeight}px` });
 	};
 	window.requestAnimationFrame(grow);
 	ta.addEventListener("input", grow);
@@ -69,7 +70,11 @@ function dateInput(view: TaskManagerView, parent: HTMLElement, task: Task, field
 	const wrap = parent.createDiv({ cls: "mtm-date-field" });
 	const input = wrap.createEl("input", { type: "date" });
 	input.value = task.dates[field] ?? "";
-	input.addEventListener("change", () => void view.plugin.writer.setDate([task], field, input.value || null));
+	input.addEventListener("change", () => {
+		// While a year is being typed the field passes through values like 0002-01-31.
+		if (input.value && input.value < "1000") return;
+		void view.plugin.writer.setDate([task], field, input.value || null);
+	});
 	input.addEventListener("blur", () => view.detailsBlurred());
 	if (task.dates[field]) {
 		const clear = wrap.createDiv({ cls: "clickable-icon", attr: { "aria-label": t("clearDate") } });
@@ -143,12 +148,30 @@ function renderSingle(view: TaskManagerView, el: HTMLElement, task: Task): void 
 	const prioSel = prio.createEl("select", { cls: `dropdown mtm-prio-select mtm-prio-${Priority[task.priority].toLowerCase()}` });
 	for (const p of PRIORITIES_DESC) prioSel.createEl("option", { value: String(p), text: priorityLabel(p) });
 	prioSel.value = String(task.priority);
-	prioSel.addEventListener("change", () => void writer.setPriority([task], Number(prioSel.value) as Priority));
+	prioSel.addEventListener("change", () => void writer.setPriority([task], Number(prioSel.value)));
 
 	dateInput(view, prop(props, "calendar", t("due")), task, "due");
 	timeInputs(view, prop(props, "clock", t("time")), task);
 	dateInput(view, prop(props, "hourglass", t("scheduled")), task, "scheduled");
 	dateInput(view, prop(props, "play", t("start")), task, "start");
+
+	const estInput = prop(props, "timer", t("estimate")).createEl("input", { type: "text", attr: { placeholder: "1h 30m" } });
+	estInput.value = task.estimate ? serializeDuration(task.estimate) : "";
+	estInput.addEventListener("change", () => {
+		const minutes = parseDuration(estInput.value);
+		// Something that is not a duration puts the old value back instead of erasing it.
+		if (estInput.value.trim() && !minutes) estInput.value = task.estimate ? serializeDuration(task.estimate) : "";
+		else void writer.setEstimate([task], minutes);
+	});
+	estInput.addEventListener("blur", () => view.detailsBlurred());
+
+	if (task.postponed) {
+		const put = prop(props, "redo-2", t("postponed")).createDiv({ cls: "mtm-date-field" });
+		put.createSpan({ text: `${task.postponed}×` });
+		const reset = put.createDiv({ cls: "clickable-icon", attr: { "aria-label": t("resetCounter") } });
+		setIcon(reset, "x");
+		reset.addEventListener("click", () => void writer.resetPostponed([task]));
+	}
 
 	const repeat = prop(props, "repeat", t("repeat"));
 	const repeatInput = repeat.createEl("input", { type: "text", attr: { placeholder: "every week" } });

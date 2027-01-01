@@ -2,10 +2,13 @@ import { moment } from "obsidian";
 import { t } from "../i18n";
 import { addDays, daysFromToday, ISO, today } from "../parser/dates";
 import { GroupBy, HomeQuery, NavTarget, Priority, PRIORITIES_DESC, SortBy, Task, TaskManagerSettings } from "../types";
+import { isStuck } from "./planning";
 import { basename, TaskIndex } from "./TaskIndex";
 
 export interface TaskGroup {
 	key: string;
+	/** The day this group stands for, if it is a single day. */
+	date?: string;
 	label: string;
 	tasks: Task[];
 	/** Rendered in the danger color (used for "Overdue"). */
@@ -17,7 +20,7 @@ export function isOpen(task: Task): boolean {
 }
 
 /** The date a task is "for": due date first, then scheduled, then start. */
-export function effectiveDate(task: Task): string | undefined {
+export function effectiveDate(task: Pick<Task, "dates">): string | undefined {
 	return task.dates.due ?? task.dates.scheduled ?? task.dates.start;
 }
 
@@ -78,6 +81,8 @@ export function tasksForNav(nav: NavTarget, index: TaskIndex, settings: TaskMana
 				const d = effectiveDate(task);
 				return isOpen(task) && !!d && d > now;
 			}
+			case "stuck":
+				return isStuck(task);
 			case "all":
 				return visible(task);
 			case "tag":
@@ -200,10 +205,10 @@ export function groupTasks(
 
 	const groups = new Map<string, TaskGroup>();
 	const order: string[] = [];
-	const add = (key: string, label: string, task: Task, danger = false) => {
+	const add = (key: string, label: string, task: Task, danger = false, date?: string) => {
 		let g = groups.get(key);
 		if (!g) {
-			g = { key, label, tasks: [], danger };
+			g = { key, label, tasks: [], danger, date };
 			groups.set(key, g);
 			order.push(key);
 		}
@@ -226,9 +231,9 @@ export function groupTasks(
 				}
 				const diff = daysFromToday(d);
 				if (diff < 0) add("overdue", t("overdue"), task, true);
-				else if (diff === 0) add("today", t("today"), task);
-				else if (perDay) add(`day:${d}`, dayLabel(d), task);
-				else if (diff === 1) add("tomorrow", t("tomorrow"), task);
+				else if (diff === 0) add("today", t("today"), task, false, d);
+				else if (perDay) add(`day:${d}`, dayLabel(d), task, false, d);
+				else if (diff === 1) add("tomorrow", t("tomorrow"), task, false, d);
 				else if (diff <= 7) add("next7", t("next7"), task);
 				else add("later", t("later"), task);
 			}

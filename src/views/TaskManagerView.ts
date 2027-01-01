@@ -1,4 +1,5 @@
 import { debounce, ItemView, MarkdownView, Menu, setIcon, TFile, ViewStateResult, WorkspaceLeaf } from "obsidian";
+import { run } from "../async";
 import { t } from "../i18n";
 import { today } from "../parser/dates";
 import { parseQuickAdd } from "../parser/quickAdd";
@@ -15,12 +16,14 @@ import {
 	sortTasks,
 	tasksForNav,
 } from "../services/query";
+import { DayLoad, loadByDay } from "../services/planning";
 import { basename } from "../services/TaskIndex";
 import type TaskManagerPlugin from "../main";
-import { DEFAULT_SETTINGS } from "../settings";
+import { DEFAULT_SETTINGS } from "../defaults";
 import { GroupBy, NavPrefs, NavTarget, navKey, Priority, PRIORITIES_DESC, ROW_DISPLAY_KEYS, SCALE_STEP, SortBy, Task, ViewMode } from "../types";
 import { CalendarPane } from "./CalendarPane";
 import { renderDetails } from "./DetailsPanel";
+import { renderLoadBar, renderLoadChip } from "./LoadBar";
 import { confirmDelete, showTaskMenu } from "./menus";
 import { HomeSettingsModal } from "./modals";
 import { colorFor, renderProjectMarker } from "./render";
@@ -46,6 +49,7 @@ const NAV_ICONS: Record<string, string> = {
 	inbox: "inbox",
 	today: "calendar",
 	upcoming: "calendar-range",
+	stuck: "hourglass",
 	all: "list",
 };
 const DATE_FILTERS: QuickFilters["date"][] = ["any", "overdue", "today", "week", "nodate"];
@@ -79,6 +83,7 @@ export class TaskManagerView extends ItemView {
 	private filterBtn!: HTMLElement;
 	private filterChipsEl!: HTMLElement;
 	private notesEl!: HTMLElement;
+	private loadEl!: HTMLElement;
 	private zoomLabel!: HTMLElement;
 	private countEl!: HTMLElement;
 	private listEl!: HTMLElement;
@@ -178,6 +183,9 @@ export class TaskManagerView extends ItemView {
 		this.countEl = header.createDiv({ cls: "mtm-header-count" });
 		header.createDiv({ cls: "mtm-spacer" });
 		this.homeBtn = this.iconButton(header, "sliders-horizontal", t("homeSettings"), () => this.openHomeSettings());
+		this.iconButton(header, "sunrise", t("reviewDay"), () => {
+			if (this.plugin.index.ready) this.plugin.reviewDay();
+		});
 		this.iconButton(header, "arrow-up-down", `${t("groupBy")} / ${t("sortBy")}`, (evt) => this.showViewMenu(evt));
 		this.filterBtn = this.iconButton(header, "filter", t("toggleFilters"), () => void this.toggleFilters());
 		this.iconButton(header, "panel-right", t("toggleDetails"), () => this.togglePane("details"));
@@ -200,6 +208,9 @@ export class TaskManagerView extends ItemView {
 		// notes of the current project
 		this.notesEl = main.createDiv({ cls: "mtm-project-notes" });
 
+		// how full today is
+		this.loadEl = main.createDiv({ cls: "mtm-load-strip" });
+
 		// list
 		this.listEl = main.createDiv({ cls: "mtm-list", attr: { tabindex: "0" } });
 		this.listEl.addEventListener("keydown", (e) => this.onListKey(e));
@@ -215,7 +226,7 @@ export class TaskManagerView extends ItemView {
 		});
 		input.addEventListener("focus", () => input.setAttr("placeholder", t("addTaskPlaceholder")));
 		input.addEventListener("blur", () => input.setAttr("placeholder", t("addTask")));
-		input.addEventListener("keydown", async (e) => {
+		input.addEventListener("keydown", run(async (e) => {
 			if (e.key === "Enter" && !e.isComposing && input.value.trim()) {
 				e.preventDefault();
 				const text = input.value;
@@ -225,7 +236,7 @@ export class TaskManagerView extends ItemView {
 				input.value = "";
 				input.blur();
 			}
-		});
+		}));
 
 		this.applyLayoutClasses();
 	}
@@ -265,7 +276,7 @@ export class TaskManagerView extends ItemView {
 		await this.plugin.saveSettings();
 	}
 
-	private iconButton(parent: HTMLElement, icon: string, label: string, onClick: (evt: MouseEvent) => void): HTMLElement {
+	private iconButton(parent: HTMLElement, icon: string, label: string, onClick: (evt: MouseEvent) => unknown): HTMLElement {
 		const b = parent.createDiv({ cls: "clickable-icon mtm-icon-btn", attr: { "aria-label": label } });
 		setIcon(b, icon);
 		b.addEventListener("click", onClick);
@@ -530,12 +541,21 @@ export class TaskManagerView extends ItemView {
 		const scroll = this.listEl.scrollTop;
 		this.listEl.empty();
 		this.order = [];
+		this.loadEl.hide();
 
 		if (!index.ready) {
 			this.countEl.setText("");
 			this.listEl.createDiv({ cls: "mtm-empty", text: t("indexing") });
 			this.renderDetails();
 			return;
+		}
+
+		const loads = this.dayLoads();
+		const todayLoad = loads.get(today());
+		if (todayLoad && (this.nav.kind === "today" || this.nav.kind === "home")) {
+			this.loadEl.empty();
+			this.loadEl.show();
+			renderLoadBar(this.loadEl, todayLoad, settings.dailyCapacity);
 		}
 
 		let tasks = tasksForNav(this.nav, index, settings, prefs.showCompleted);
@@ -567,6 +587,8 @@ export class TaskManagerView extends ItemView {
 				setIcon(chev, "chevron-down");
 				h.createSpan({ text: group.label });
 				h.createSpan({ cls: "mtm-group-count", text: String(group.tasks.length) });
+				// The chip is the total of the day, so it only belongs in lists that show whole days.
+				if (group.date && (this.nav.kind === "today" || this.nav.kind === "upcoming")) renderLoadChip(h, loads.get(group.date), settings.dailyCapacity);
 				h.addEventListener("click", () => {
 					if (collapsed) this.collapsed.delete(key);
 					else this.collapsed.add(key);
@@ -581,6 +603,13 @@ export class TaskManagerView extends ItemView {
 		}
 		this.listEl.scrollTop = scroll;
 		this.renderDetails();
+	}
+
+	/** Planned work per day over the whole vault; empty when the day load is turned off. */
+	dayLoads(): Map<string, DayLoad> {
+		const { index, settings } = this.plugin;
+		if (settings.dailyCapacity <= 0) return new Map();
+		return loadByDay(index.all(), today(), settings.defaultDuration);
 	}
 
 	/** Title with its icon, header buttons, filter chips and the project's notes strip. */
@@ -701,7 +730,8 @@ export class TaskManagerView extends ItemView {
 
 	renderDetails(): void {
 		// Don't rebuild the panel while the user is typing in it; it re-renders on blur.
-		if (this.detailsEl.contains(document.activeElement) && document.activeElement !== this.detailsEl) return;
+		const active = this.detailsEl.ownerDocument.activeElement;
+		if (this.detailsEl.contains(active) && active !== this.detailsEl) return;
 		renderDetails(this, this.detailsEl);
 	}
 
@@ -870,7 +900,7 @@ export class TaskManagerView extends ItemView {
 	}
 
 	/** Drag-and-drop target behaviour shared by sidebar entries. */
-	makeDropTarget(el: HTMLElement, onDrop: (tasks: Task[]) => void): void {
+	makeDropTarget(el: HTMLElement, onDrop: (tasks: Task[]) => unknown): void {
 		el.addEventListener("dragover", (e) => {
 			if (!e.dataTransfer?.types.includes(DND_TASKS)) return;
 			e.preventDefault();

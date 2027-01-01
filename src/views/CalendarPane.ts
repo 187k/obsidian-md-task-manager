@@ -1,4 +1,5 @@
 import { moment, setIcon } from "obsidian";
+import { run } from "../async";
 import { t } from "../i18n";
 import { ISO, today } from "../parser/dates";
 import { parseQuickAdd } from "../parser/quickAdd";
@@ -26,6 +27,7 @@ import {
 } from "../services/calendarModel";
 import { applyFilter } from "../services/query";
 import { CalendarMode, TaskPatch } from "../types";
+import { renderLoadChip } from "./LoadBar";
 import { confirmDelete } from "./menus";
 import { QuickAddModal } from "./modals";
 import { colorFor, plainText, projectColor, renderCheckbox } from "./render";
@@ -188,10 +190,10 @@ export class CalendarPane {
 		const done = bar.createDiv({ cls: "clickable-icon", attr: { "aria-label": t("showCompleted") } });
 		setIcon(done, "check-check");
 		done.toggleClass("is-active", this.settings.calendarShowCompleted);
-		done.addEventListener("click", async () => {
+		done.addEventListener("click", run(async () => {
 			this.settings.calendarShowCompleted = !this.settings.calendarShowCompleted;
 			await this.view.plugin.saveSettings();
-		});
+		}));
 
 		const todayBtn = bar.createEl("button", { cls: "mtm-cal-btn", text: t("today") });
 		todayBtn.addEventListener("click", () => {
@@ -224,6 +226,7 @@ export class CalendarPane {
 	private renderMonth(body: HTMLElement, days: string[], items: CalItem[]): void {
 		const month = moment(this.anchor, ISO).month();
 		const now = today();
+		const loads = this.view.dayLoads();
 		const grid = body.createDiv({ cls: "mtm-cal-month" });
 
 		const head = grid.createDiv({ cls: "mtm-cal-weekdays" });
@@ -237,13 +240,11 @@ export class CalendarPane {
 			row.style.gridTemplateRows = `auto ${lanes ? `repeat(${lanes}, auto) ` : ""}1fr`;
 
 			const wn = row.createDiv({ cls: "mtm-cal-weeknum", text: String(moment(week[0], ISO).isoWeek()) });
-			wn.style.gridRow = "1 / -1";
 
 			week.forEach((date, i) => {
 				const col = String(i + 2);
 				const cell = row.createDiv({ cls: "mtm-cal-cell", attr: { "data-date": date, "data-zone": "day" } });
 				cell.style.gridColumn = col;
-				cell.style.gridRow = "1 / -1";
 				cell.toggleClass("is-today", date === now);
 				cell.toggleClass("is-other-month", moment(date, ISO).month() !== month);
 				cell.toggleClass("is-weekend", [0, 6].includes(moment(date, ISO).day()));
@@ -251,13 +252,18 @@ export class CalendarPane {
 
 				const num = row.createDiv({ cls: "mtm-cal-daynum", text: moment(date, ISO).format("D") });
 				num.style.gridColumn = col;
-				num.style.gridRow = "1";
 				num.toggleClass("is-today", date === now);
 				num.addEventListener("click", () => void this.setMode("day", date));
 
+				const load = renderLoadChip(row, loads.get(date), this.settings.dailyCapacity);
+				if (load) {
+					load.addClass("mtm-cal-load");
+					load.style.gridColumn = col;
+				}
+
 				const list = row.createDiv({ cls: "mtm-cal-daylist" });
 				list.style.gridColumn = col;
-				list.style.gridRow = String(lanes + 2);
+				list.setCssProps({ "grid-row": String(lanes + 2) });
 				const singles = dayOrder(items.filter((x) => !x.span && x.start === date));
 				singles.slice(0, MONTH_MAX_PER_DAY).forEach((item) => this.renderChip(list, item, { zone: "day" }));
 				if (singles.length > MONTH_MAX_PER_DAY) {
@@ -269,13 +275,14 @@ export class CalendarPane {
 			for (const b of bars) {
 				const chip = this.renderChip(row, b.item, { zone: "day", bar: b });
 				chip.style.gridColumn = `${b.from + 2} / ${b.to + 3}`;
-				chip.style.gridRow = String(b.lane + 2);
+				chip.setCssProps({ "grid-row": String(b.lane + 2) });
 			}
 		}
 	}
 
 	private renderTimeGrid(body: HTMLElement, days: string[], items: CalItem[]): void {
 		const now = today();
+		const loads = this.view.dayLoads();
 		const cols = `var(--mtm-cal-gutter) repeat(${days.length}, minmax(0, 1fr))`;
 		const wrap = body.createDiv({ cls: "mtm-cal-timeview" });
 
@@ -288,6 +295,7 @@ export class CalendarPane {
 			h.toggleClass("is-today", date === now);
 			h.createSpan({ cls: "mtm-cal-dayhead-name", text: moment(date, ISO).format("ddd") });
 			h.createSpan({ cls: "mtm-cal-dayhead-num", text: moment(date, ISO).format("D") });
+			renderLoadChip(h, loads.get(date), this.settings.dailyCapacity);
 			if (this.mode === "week") h.addEventListener("click", () => void this.setMode("day", date));
 		}
 
@@ -297,16 +305,14 @@ export class CalendarPane {
 		allday.style.gridTemplateColumns = cols;
 		allday.style.gridTemplateRows = `${lanes ? `repeat(${lanes}, auto) ` : ""}auto`;
 		const label = allday.createDiv({ cls: "mtm-cal-gutter-label", text: t("allDay") });
-		label.style.gridRow = "1 / -1";
 		days.forEach((date, i) => {
 			const cell = allday.createDiv({ cls: "mtm-cal-cell", attr: { "data-date": date, "data-zone": "allday" } });
 			cell.style.gridColumn = String(i + 2);
-			cell.style.gridRow = "1 / -1";
 			cell.toggleClass("is-today", date === now);
 			cell.addEventListener("dblclick", () => this.createAt(date));
 			const list = allday.createDiv({ cls: "mtm-cal-daylist" });
 			list.style.gridColumn = String(i + 2);
-			list.style.gridRow = String(lanes + 1);
+			list.setCssProps({ "grid-row": String(lanes + 1) });
 			for (const item of dayOrder(items.filter((x) => !x.span && !x.timed && x.start === date))) {
 				this.renderChip(list, item, { zone: "allday" });
 			}
@@ -314,7 +320,7 @@ export class CalendarPane {
 		for (const b of bars) {
 			const chip = this.renderChip(allday, b.item, { zone: "allday", bar: b });
 			chip.style.gridColumn = `${b.from + 2} / ${b.to + 3}`;
-			chip.style.gridRow = String(b.lane + 1);
+			chip.setCssProps({ "grid-row": String(b.lane + 1) });
 		}
 
 		// hour grid
@@ -446,8 +452,8 @@ export class CalendarPane {
 	// ---- drag & drop --------------------------------------------------------
 
 	private targetAt(x: number, y: number): { date: string; zone: Zone; min: number } | null {
-		for (const el of document.elementsFromPoint(x, y)) {
-			if (!(el instanceof HTMLElement) || !el.dataset.zone || !this.el.contains(el)) continue;
+		for (const el of this.el.ownerDocument.elementsFromPoint(x, y)) {
+			if (!el.instanceOf(HTMLElement) || !el.dataset.zone || !this.el.contains(el)) continue;
 			const zone = el.dataset.zone as Zone;
 			const min = zone === "timed" ? (y - el.getBoundingClientRect().top) / PX_PER_MIN : 0;
 			return { date: el.dataset.date!, zone, min };
@@ -472,14 +478,14 @@ export class CalendarPane {
 		};
 		const move = (ev: PointerEvent) => this.onDragMove(ev);
 		const up = (ev: PointerEvent) => {
-			document.removeEventListener("pointermove", move);
-			document.removeEventListener("pointerup", up);
-			document.removeEventListener("pointercancel", up);
+			this.el.ownerDocument.removeEventListener("pointermove", move);
+			this.el.ownerDocument.removeEventListener("pointerup", up);
+			this.el.ownerDocument.removeEventListener("pointercancel", up);
 			void this.onDragEnd(ev);
 		};
-		document.addEventListener("pointermove", move);
-		document.addEventListener("pointerup", up);
-		document.addEventListener("pointercancel", up);
+		this.el.ownerDocument.addEventListener("pointermove", move);
+		this.el.ownerDocument.addEventListener("pointerup", up);
+		this.el.ownerDocument.addEventListener("pointercancel", up);
 	}
 
 	private onDragMove(e: PointerEvent): void {

@@ -16,5 +16,5 @@
 		"skipLibCheck": true,
 		"lib": ["DOM", "ES2020", "ES2021.String"]
 	},
-	"include": ["src/**/*.ts"]
+	"include": ["src/**/*.ts", "tests/**/*.ts"]
 }

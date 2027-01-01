@@ -149,6 +149,8 @@ export function renderSidebar(view: TaskManagerView, el: HTMLElement): void {
 	if (shown("upcoming")) {
 		view.makeDropTarget(smartItem("upcoming", "calendar-range"), (tasks) => writer.setDate(tasks, "due", addDays(today(), 1)));
 	}
+	// Only there while something is stuck, so it reads as a signal.
+	if (shown("stuck") && (view.nav.kind === "stuck" || countOpen({ kind: "stuck" }, index, settings))) smartItem("stuck", "hourglass");
 	if (shown("all")) smartItem("all", "list");
 
 	// ---- pinned tags ----

@@ -1,4 +1,5 @@
 import { debounce, MarkdownPostProcessorContext, MarkdownRenderChild, setIcon } from "obsidian";
+import { run } from "../async";
 import { t } from "../i18n";
 import { daysFromToday, displayDate, today } from "../parser/dates";
 import { parseQuickAdd } from "../parser/quickAdd";
@@ -11,7 +12,7 @@ import { colorFor, plainText, renderCheckbox, renderProjectMarker } from "./rend
 
 /**
  * ```task-manager
- * view: today            # home | inbox | today | upcoming | all
+ * view: today            # home | inbox | today | upcoming | stuck | all
  * project: Projects/Site # or a project note instead of view
  * tag: work              # or a tag
  * limit: 10
@@ -114,7 +115,7 @@ class TaskListEmbed extends MarkdownRenderChild {
 		const icon = head.createSpan({ cls: "mtm-embed-icon" });
 		if (nav.kind === "project") renderProjectMarker(icon, settings, nav.path);
 		else if (nav.kind === "tag") icon.createSpan({ cls: "mtm-dot" }).style.background = colorFor(nav.tag);
-		else setIcon(icon, { home: "home", inbox: "inbox", today: "calendar", upcoming: "calendar-range", all: "list" }[nav.kind]);
+		else setIcon(icon, { home: "home", inbox: "inbox", today: "calendar", upcoming: "calendar-range", stuck: "hourglass", all: "list" }[nav.kind]);
 		head.createSpan({ cls: "mtm-embed-title", text: opts.title ?? this.label(nav) });
 		const countEl = head.createSpan({ cls: "mtm-embed-count" });
 		head.createDiv({ cls: "mtm-spacer" });
@@ -142,7 +143,7 @@ class TaskListEmbed extends MarkdownRenderChild {
 			const add = el.createDiv({ cls: "mtm-quickadd mtm-embed-add" });
 			setIcon(add.createSpan({ cls: "mtm-quickadd-icon" }), "plus");
 			const input = add.createEl("input", { type: "text", cls: "mtm-quickadd-input", attr: { placeholder: t("addTask") } });
-			input.addEventListener("keydown", async (e) => {
+			input.addEventListener("keydown", run(async (e) => {
 				if (e.key !== "Enter" || e.isComposing || !input.value.trim()) return;
 				e.preventDefault();
 				const spec = parseQuickAdd(input.value, buildParserConfig(settings));
@@ -153,7 +154,7 @@ class TaskListEmbed extends MarkdownRenderChild {
 				else if (nav.kind === "tag") spec.tags = [...(spec.tags ?? []), nav.tag];
 				else if (nav.kind === "today") spec.due ??= today();
 				await plugin.writer.createTask(path, spec);
-			});
+			}));
 		}
 	}
 
