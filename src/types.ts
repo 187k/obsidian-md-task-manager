@@ -1,3 +1,5 @@
+import type { Language } from "./i18n";
+
 /** Priority levels, ordered so that a higher number means more urgent. */
 export enum Priority {
 	Lowest = 0,
@@ -123,7 +125,7 @@ export type SmartList = "home" | "inbox" | "today" | "upcoming" | "stuck" | "all
 export const SMART_LISTS: SmartList[] = ["home", "inbox", "today", "upcoming", "stuck", "all"];
 
 export interface TaskManagerSettings {
-	language: "auto" | "en" | "ru";
+	language: "auto" | Language;
 	inboxPath: string;
 	/** When true, every open task without tags, date or project counts as inbox. */
 	untaggedIsInbox: boolean;

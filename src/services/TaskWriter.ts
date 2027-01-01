@@ -1,5 +1,6 @@
-import { App, moment, normalizePath, Notice, TFile } from "obsidian";
+import { App, normalizePath, Notice, TFile } from "obsidian";
 import { t } from "../i18n";
+import { moment } from "../moment";
 import { nextOccurrence, today } from "../parser/dates";
 import * as P from "../parser/TaskParser";
 import { DateField, Priority, Task, TaskManagerSettings, TaskPatch, TaskTime } from "../types";

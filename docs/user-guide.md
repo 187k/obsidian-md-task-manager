@@ -47,7 +47,7 @@ Call the bank #finance !high ~15m tomorrow 15:00
 | `today`, `tomorrow`, `mon`–`sun`, `2026-08-03` | Due date |
 | `15:00`, `15:00-16:30` | Time |
 
-Russian date words such as `завтра` and `пн` work too. The rest is the title.
+The words for today and tomorrow work in every interface language, for example `mañana` or `明天`. Russian weekdays such as `пн` work too. The rest is the title.
 
 ## Planning
 
@@ -64,7 +64,7 @@ The load of a day is the sum of its tasks:
 3. A task with only a start time counts with the default duration from the settings.
 4. Other tasks count as "without an estimate" and are listed separately.
 
-Overdue tasks count toward today. Tasks completed today count as the green part of the bar, which needs the **Add done date** setting. If a parent and its subtask are on the same day and the parent has a length, only the parent counts.
+Overdue tasks count toward today. Tasks completed today stay in the total, which needs the **Add done date** setting. If a parent and its subtask are on the same day and the parent has a length, only the parent counts.
 
 A multi-day task counts in full on its due date.
 
@@ -217,6 +217,7 @@ With nothing selected, `←` `→` change the period and `t` goes to today.
 
 | Setting | What it does |
 |---|---|
+| Language | Interface language; follows Obsidian by default. Command names change after the plugin is reloaded |
 | Inbox note | Where tasks without a project are added |
 | Project folders, project tag | Which notes are projects |
 | Excluded folders | Never scanned, for example templates and archives |

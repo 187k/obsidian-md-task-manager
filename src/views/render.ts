@@ -1,4 +1,5 @@
 import { setIcon } from "obsidian";
+import { statusName } from "../i18n";
 import { Priority, Task, TaskManagerSettings } from "../types";
 
 /**
@@ -8,9 +9,12 @@ import { Priority, Task, TaskManagerSettings } from "../types";
 export function renderCheckbox(parent: HTMLElement, task: Task): HTMLElement {
 	const box = parent.createDiv({
 		cls: ["mtm-checkbox", `mtm-status-${task.status.type}`, `mtm-prio-${Priority[task.priority].toLowerCase()}`],
-		attr: { role: "checkbox", "aria-checked": String(task.status.type === "done"), "aria-label": task.status.name },
+		attr: { role: "checkbox", "aria-checked": String(task.status.type === "done"), "aria-label": statusName(task.status) },
 	});
-	if (task.status.icon) setIcon(box, task.status.icon);
+	if (task.status.icon) {
+		box.addClass("has-icon");
+		setIcon(box, task.status.icon);
+	}
 	else if (task.status.type === "done") setIcon(box, "check");
 	else if (task.status.type === "cancelled") setIcon(box, "x");
 	return box;
@@ -35,7 +39,7 @@ function hash(s: string): number {
 
 /** Stable color per tag / project name so the same tag always looks the same. */
 export function colorFor(name: string): string {
-	return `hsl(${hash(name.toLowerCase()) % 360}, 65%, 55%)`;
+	return `hsl(${hash(name.toLowerCase()) % 360}, 50%, 60%)`;
 }
 
 export function projectColor(settings: TaskManagerSettings, path: string): string {

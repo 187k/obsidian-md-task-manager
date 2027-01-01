@@ -12,20 +12,45 @@
 }
 
 .mtm-view,
-.mtm-embed {
-	--mtm-prio-highest: var(--color-red);
-	--mtm-prio-high: var(--color-orange);
-	--mtm-prio-medium: var(--color-yellow);
-	--mtm-prio-low: var(--color-blue);
+.mtm-embed,
+.mtm-review-modal {
+	--mtm-rose: #cf5f73;
+	--mtm-peach: #cf7c4c;
+	--mtm-honey: #b88a2c;
+	--mtm-sky: #5585cc;
+	--mtm-mint: #3f9673;
+	--mtm-prio-highest: var(--mtm-rose);
+	--mtm-prio-high: var(--mtm-peach);
+	--mtm-prio-medium: var(--mtm-honey);
+	--mtm-prio-low: var(--mtm-sky);
 	--mtm-prio-lowest: var(--text-faint);
-	--mtm-row-hover: var(--background-modifier-hover);
-	--mtm-row-selected: color-mix(in srgb, var(--interactive-accent) 14%, transparent);
-	--mtm-accent-soft: color-mix(in srgb, var(--interactive-accent) 12%, transparent);
-	--mtm-divider: color-mix(in srgb, var(--background-modifier-border) 70%, transparent);
+	--mtm-canvas: color-mix(in srgb, var(--interactive-accent) 4%, var(--background-secondary));
+	--mtm-card: var(--background-primary);
+	--mtm-row-hover: color-mix(in srgb, var(--interactive-accent) 6%, transparent);
+	--mtm-row-selected: color-mix(in srgb, var(--interactive-accent) 13%, transparent);
+	--mtm-accent-soft: color-mix(in srgb, var(--interactive-accent) 13%, transparent);
+	--mtm-accent-text: color-mix(in srgb, var(--interactive-accent) 75%, var(--text-normal));
+	--mtm-divider: color-mix(in srgb, var(--background-modifier-border) 55%, transparent);
+	--mtm-field: color-mix(in srgb, var(--text-normal) 4%, transparent);
+	--mtm-radius: 16px;
+	--mtm-radius-s: 10px;
+	--mtm-shadow: 0 1px 2px rgba(30, 30, 60, 0.04), 0 6px 20px rgba(30, 30, 60, 0.05);
+	border-radius: 20px;
+}
+.theme-dark .mtm-view,
+.theme-dark .mtm-embed,
+.theme-dark .mtm-review-modal {
+	--mtm-rose: #ec95a3;
+	--mtm-peach: #eeb08a;
+	--mtm-honey: #e2c481;
+	--mtm-sky: #93b6ea;
+	--mtm-mint: #88cbad;
+	--mtm-canvas: color-mix(in srgb, var(--interactive-accent) 4%, var(--background-primary));
+	--mtm-card: color-mix(in srgb, var(--text-normal) 4%, var(--background-primary));
+	--mtm-shadow: 0 1px 2px rgba(0, 0, 0, 0.12), 0 6px 20px rgba(0, 0, 0, 0.12);
 }
 
 .mtm-view {
-	padding: 0 !important;
 	overflow: hidden;
 	container-type: inline-size;
 	/* Interface scale, set from code (plugin.setScale). */
@@ -54,7 +79,8 @@
 	overflow: hidden;
 	box-sizing: border-box;
 	/* Set from code: height of the part of Obsidian's floating status bar that covers the bottom of the view. */
-	padding-bottom: var(--mtm-bottom-inset, 0px);
+	padding: 10px 10px calc(10px + var(--mtm-bottom-inset, 0px)) 0;
+	background: var(--mtm-canvas);
 }
 .mtm-root > * {
 	box-sizing: border-box;
@@ -76,20 +102,23 @@
 	display: none;
 }
 
-
 /* Compact mode (set from code when the view is narrow): side panes slide over the list on demand. */
 .mtm-root.mtm-compact .mtm-sidebar,
 .mtm-root.mtm-compact .mtm-details {
 	display: none;
 	position: absolute;
-	top: 0;
-	bottom: 0;
+	top: 10px;
+	bottom: calc(10px + var(--mtm-bottom-inset, 0px));
 	z-index: 5;
 	box-shadow: var(--shadow-l);
+	right: 10px;
 }
 .mtm-root.mtm-compact .mtm-sidebar {
 	left: 44px;
 	width: min(260px, 85%);
+	padding-left: 8px;
+	border-radius: var(--mtm-radius);
+	background: var(--mtm-canvas);
 }
 .mtm-root.mtm-compact .mtm-details {
 	right: 0;
@@ -108,19 +137,17 @@
 	display: flex;
 	flex-direction: column;
 	min-height: 0;
-	background: var(--background-secondary);
-	border-right: 1px solid var(--mtm-divider);
+	background: transparent;
 }
 .mtm-sidebar-scroll {
 	flex: 1;
 	overflow-y: auto;
-	padding: 10px 8px;
+	padding: 6px 12px 10px 4px;
 }
 .mtm-sidebar-footer {
 	display: flex;
 	gap: 4px;
 	padding: 6px 8px;
-	border-top: 1px solid var(--background-modifier-border);
 }
 .mtm-nav-group {
 	margin-bottom: 12px;
@@ -128,11 +155,11 @@
 .mtm-nav-item {
 	display: flex;
 	align-items: center;
-	gap: 8px;
-	padding: 5px 8px;
-	margin: 1px 0;
-	border-radius: var(--radius-m);
-	transition: background 100ms ease, color 100ms ease;
+	gap: 10px;
+	padding: 7px 10px;
+	margin: 2px 0;
+	border-radius: var(--mtm-radius-s);
+	transition: background 160ms ease, color 160ms ease;
 	cursor: pointer;
 	color: var(--text-muted);
 	font-size: var(--font-ui-small);
@@ -144,7 +171,7 @@
 }
 .mtm-nav-item.is-active {
 	background: var(--mtm-accent-soft);
-	color: var(--text-normal);
+	color: var(--mtm-accent-text);
 	font-weight: var(--font-semibold);
 }
 .mtm-nav-item.is-active > .mtm-nav-icon {
@@ -179,12 +206,13 @@
 	white-space: nowrap;
 }
 .mtm-nav-count {
+	order: 1;
 	color: var(--text-faint);
 	font-size: var(--font-ui-smaller);
 	font-variant-numeric: tabular-nums;
-	padding: 0 6px;
+	padding: 0 2px;
 	border-radius: 10px;
-	background: var(--background-modifier-hover);
+	background: transparent;
 }
 .mtm-nav-item.is-active .mtm-nav-count {
 	color: var(--interactive-accent);
@@ -194,12 +222,10 @@
 	display: flex;
 	align-items: center;
 	gap: 4px;
-	margin: 10px 0 2px;
-	padding: 2px 4px;
+	margin: 16px 0 4px;
+	padding: 2px 6px;
 	font-size: var(--font-ui-smaller);
-	font-weight: var(--font-semibold);
-	letter-spacing: 0.05em;
-	text-transform: uppercase;
+	font-weight: var(--font-medium);
 	color: var(--text-faint);
 	cursor: pointer;
 	user-select: none;
@@ -221,9 +247,9 @@
 	transform: rotate(-90deg);
 }
 .mtm-drop-hover {
-	outline: 2px dashed var(--interactive-accent);
+	outline: 2px solid color-mix(in srgb, var(--interactive-accent) 45%, transparent);
 	outline-offset: -2px;
-	background: var(--background-modifier-hover);
+	background: var(--mtm-accent-soft);
 }
 
 /* ---- main column -------------------------------------------------------- */
@@ -233,13 +259,16 @@
 	flex-direction: column;
 	min-width: 0;
 	min-height: 0;
+	background: var(--mtm-card);
+	border-radius: var(--mtm-radius);
+	box-shadow: var(--mtm-shadow);
+	overflow: hidden;
 }
 .mtm-header {
 	display: flex;
 	align-items: center;
 	gap: 6px;
-	padding: 12px 16px 10px;
-	border-bottom: 1px solid var(--mtm-divider);
+	padding: 18px 20px 10px;
 }
 .mtm-header-icon {
 	display: inline-flex;
@@ -260,19 +289,20 @@
 	height: calc(12px * var(--mtm-scale, 1));
 }
 .mtm-header-title {
-	font-size: var(--font-ui-large);
-	font-weight: var(--font-bold);
+	font-size: calc(var(--font-ui-large) * 1.15);
+	font-weight: var(--font-semibold);
 	white-space: nowrap;
 	overflow: hidden;
 	text-overflow: ellipsis;
+	letter-spacing: -0.01em;
 }
 .mtm-header-count {
-	color: var(--text-muted);
+	color: var(--mtm-accent-text);
 	font-size: var(--font-ui-smaller);
 	font-variant-numeric: tabular-nums;
 	padding: 1px 8px;
 	border-radius: 10px;
-	background: var(--background-modifier-hover);
+	background: var(--mtm-accent-soft);
 }
 .mtm-header-count:empty {
 	display: none;
@@ -287,7 +317,7 @@
 .mtm-list {
 	flex: 1;
 	overflow-y: auto;
-	padding: 4px 10px 16px;
+	padding: 0 12px 16px;
 	outline: none;
 }
 .mtm-empty {
@@ -303,29 +333,26 @@
 }
 .mtm-group-header {
 	position: sticky;
-	top: -4px;
+	top: 0;
 	z-index: 1;
 	display: flex;
 	align-items: center;
-	gap: 4px;
-	margin: 10px 0 2px;
-	padding: 8px 6px 6px;
-	background: var(--background-primary);
-	border-bottom: 1px solid var(--mtm-divider);
-	font-size: var(--font-ui-smaller);
+	gap: 6px;
+	margin: 12px 0 2px;
+	padding: 6px 8px;
+	background: var(--mtm-card);
+	font-size: var(--font-ui-small);
 	font-weight: var(--font-semibold);
-	letter-spacing: 0.05em;
-	text-transform: uppercase;
 	color: var(--text-muted);
 	cursor: pointer;
 	user-select: none;
 }
 .mtm-group-header.mtm-danger {
-	color: var(--text-error);
+	color: var(--mtm-rose);
 }
 .mtm-group-count {
 	color: var(--text-faint);
-	margin-left: 4px;
+	margin-left: 0;
 	font-weight: normal;
 }
 
@@ -335,30 +362,18 @@
 	position: relative;
 	display: flex;
 	align-items: flex-start;
-	gap: 10px;
-	padding: 9px 10px;
-	border-radius: var(--radius-m);
+	gap: 12px;
+	padding: 10px 12px;
+	border-radius: 12px;
 	cursor: default;
-	transition: background 80ms ease;
-}
-.mtm-row::after {
-	content: "";
-	position: absolute;
-	left: calc(20px + 18px * var(--mtm-scale, 1));
-	right: 10px;
-	bottom: 0;
-	border-bottom: 1px solid var(--mtm-divider);
-}
-.mtm-row:hover::after,
-.mtm-row.is-selected::after {
-	display: none;
+	transition: background 160ms ease;
+	margin: 2px 0;
 }
 .mtm-row:hover {
 	background: var(--mtm-row-hover);
 }
 .mtm-row.is-selected {
 	background: var(--mtm-row-selected);
-	box-shadow: inset 3px 0 0 var(--interactive-accent);
 }
 .mtm-row.is-closed .mtm-row-title {
 	color: var(--text-faint);
@@ -385,7 +400,7 @@
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
-	margin-top: 1px;
+	margin-top: 2px;
 }
 .mtm-subtask-count {
 	display: inline-flex;
@@ -405,7 +420,7 @@
 	justify-content: flex-end;
 	flex-wrap: wrap;
 	gap: 4px 10px;
-	max-width: 50%;
+	max-width: 60%;
 	font-size: var(--font-ui-smaller);
 	padding-top: 2px;
 }
@@ -418,19 +433,19 @@
 }
 .mtm-date.is-today,
 .mtm-date.is-overdue {
-	padding: 0 6px;
-	border-radius: 10px;
-	background: color-mix(in srgb, currentColor 12%, transparent);
+	padding: 1px 8px;
+	border-radius: 999px;
+	background: color-mix(in srgb, currentColor 11%, transparent);
 }
 .mtm-chip svg {
 	width: calc(12px * var(--mtm-scale, 1));
 	height: calc(12px * var(--mtm-scale, 1));
 }
 .mtm-date.is-today {
-	color: var(--color-green);
+	color: var(--mtm-mint);
 }
 .mtm-date.is-overdue {
-	color: var(--text-error);
+	color: var(--mtm-rose);
 }
 .mtm-file {
 	cursor: pointer;
@@ -442,10 +457,10 @@
 	color: var(--text-accent);
 }
 .mtm-tag {
-	color: var(--mtm-tag-color, var(--text-accent));
-	background: color-mix(in srgb, var(--mtm-tag-color, var(--text-accent)) 12%, transparent);
-	padding: 0 7px;
-	border-radius: 10px;
+	color: color-mix(in srgb, var(--mtm-tag-color, var(--text-accent)) 60%, var(--text-normal));
+	background: color-mix(in srgb, var(--mtm-tag-color, var(--text-accent)) 14%, transparent);
+	padding: 1px 9px;
+	border-radius: 999px;
 	cursor: pointer;
 	white-space: nowrap;
 }
@@ -466,11 +481,11 @@
 	display: flex;
 	align-items: center;
 	justify-content: center;
-	border: 1.5px solid var(--text-faint);
+	border: 1.5px solid color-mix(in srgb, var(--text-faint) 75%, transparent);
 	border-radius: 50%;
 	cursor: pointer;
 	color: var(--text-on-accent);
-	transition: background 100ms ease, box-shadow 100ms ease;
+	transition: background 160ms ease, box-shadow 160ms ease;
 }
 .mtm-checkbox svg {
 	width: calc(12px * var(--mtm-scale, 1));
@@ -478,8 +493,8 @@
 	stroke-width: 3px;
 }
 .mtm-checkbox:hover {
-	background: var(--background-modifier-hover);
-	box-shadow: 0 0 0 3px var(--background-modifier-hover);
+	background: var(--mtm-accent-soft);
+	box-shadow: 0 0 0 4px var(--mtm-row-hover);
 }
 .mtm-checkbox.mtm-prio-highest {
 	border-color: var(--mtm-prio-highest);
@@ -504,12 +519,13 @@
 	border-style: dashed;
 	color: var(--text-muted);
 }
-.mtm-checkbox.mtm-status-todo:has(svg) {
+.mtm-checkbox.mtm-status-todo.has-icon {
 	color: var(--text-muted);
 }
 .mtm-checkbox.mtm-status-done {
-	background: var(--interactive-accent);
-	border-color: var(--interactive-accent);
+	background: var(--mtm-mint);
+	border-color: var(--mtm-mint);
+	color: var(--mtm-card);
 }
 .mtm-checkbox.mtm-status-cancelled {
 	border-color: var(--text-faint);
@@ -522,29 +538,34 @@
 .mtm-quickadd {
 	display: flex;
 	align-items: center;
-	gap: 8px;
-	margin: 6px 12px 12px;
-	padding: 4px 12px;
-	border: 1px solid var(--background-modifier-border);
-	border-radius: var(--radius-l);
-	background: var(--background-primary-alt, var(--background-primary));
-	color: var(--text-accent);
-	transition: border-color 100ms ease, box-shadow 100ms ease;
+	gap: 10px;
+	margin: 6px 16px 16px;
+	padding: 6px 14px;
+	border: 1px solid transparent;
+	border-radius: 14px;
+	background: var(--mtm-field);
+	color: var(--mtm-accent-text);
+	transition: background 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
 }
 .mtm-quickadd:focus-within {
-	border-color: var(--interactive-accent);
-	box-shadow: 0 0 0 3px var(--mtm-accent-soft);
+	border-color: color-mix(in srgb, var(--interactive-accent) 45%, transparent);
+	box-shadow: 0 0 0 4px var(--mtm-row-hover);
+	background: transparent;
 }
 .mtm-quickadd-icon svg {
 	width: calc(16px * var(--mtm-scale, 1));
 	height: calc(16px * var(--mtm-scale, 1));
 }
+/* Three classes, to win over Obsidian's own rules for text inputs. */
+.mtm-quickadd .mtm-quickadd-input.mtm-quickadd-input,
+.mtm-quickadd .mtm-quickadd-input.mtm-quickadd-input:is(:hover, :focus, :active) {
+	padding: 4px 0;
+	border: none;
+	background: transparent;
+	box-shadow: none;
+}
 .mtm-quickadd-input {
 	flex: 1;
-	border: none !important;
-	background: transparent !important;
-	box-shadow: none !important;
-	padding: 4px 0 !important;
 }
 .mtm-quickadd-modal-input {
 	width: 100%;
@@ -555,10 +576,12 @@
 .mtm-details {
 	overflow-y: auto;
 	overflow-x: hidden;
-	padding: 16px 18px 24px;
-	border-left: 1px solid var(--mtm-divider);
-	background: var(--background-secondary);
+	padding: 20px 20px 24px;
+	background: var(--mtm-card);
 	min-width: 0;
+	margin-left: 10px;
+	border-radius: var(--mtm-radius);
+	box-shadow: var(--mtm-shadow);
 }
 .mtm-details-empty {
 	height: 100%;
@@ -605,16 +628,17 @@
 	overflow: hidden;
 	background: transparent;
 	border: 1px solid transparent;
-	border-radius: var(--radius-s);
-	padding: 4px 6px;
+	border-radius: var(--mtm-radius-s);
+	padding: 6px 8px;
 	font-family: inherit;
 }
 .mtm-details textarea:hover {
-	border-color: var(--background-modifier-border);
+	border-color: transparent;
+	background: var(--mtm-field);
 }
 .mtm-details textarea:focus {
-	border-color: var(--interactive-accent);
-	background: var(--background-primary);
+	border-color: color-mix(in srgb, var(--interactive-accent) 45%, transparent);
+	background: transparent;
 }
 .mtm-details-title {
 	font-size: var(--font-ui-large);
@@ -627,8 +651,8 @@
 .mtm-props {
 	display: flex;
 	flex-direction: column;
-	gap: 4px;
-	margin-bottom: 12px;
+	gap: 6px;
+	margin-bottom: 14px;
 }
 .mtm-prop {
 	display: grid;
@@ -684,10 +708,10 @@
 	display: inline-flex;
 	align-items: center;
 	gap: 2px;
-	padding: 1px 4px 1px 8px;
-	border-radius: 10px;
+	padding: 2px 6px 2px 10px;
+	border-radius: 999px;
 	font-size: var(--font-ui-smaller);
-	color: var(--mtm-tag-color);
+	color: color-mix(in srgb, var(--mtm-tag-color) 60%, var(--text-normal));
 	background: color-mix(in srgb, var(--mtm-tag-color) 15%, transparent);
 }
 .mtm-tag-remove {
@@ -711,11 +735,9 @@
 	text-decoration: underline;
 }
 .mtm-section-title {
-	margin: 16px 0 6px;
-	font-size: var(--font-ui-smaller);
+	margin: 22px 0 6px;
+	font-size: var(--font-ui-small);
 	font-weight: var(--font-semibold);
-	letter-spacing: 0.05em;
-	text-transform: uppercase;
 	color: var(--text-muted);
 }
 .mtm-subtasks,
@@ -728,8 +750,8 @@
 	display: flex;
 	align-items: center;
 	gap: 8px;
-	padding: 4px;
-	border-radius: var(--radius-s);
+	padding: 6px 8px;
+	border-radius: var(--mtm-radius-s);
 	cursor: pointer;
 	font-size: var(--font-ui-small);
 }
@@ -754,9 +776,9 @@
 	font-size: var(--font-ui-small);
 }
 .mtm-comment {
-	padding: 6px 8px;
-	border-radius: var(--radius-s);
-	background: var(--background-primary);
+	padding: 10px 12px;
+	border-radius: 12px;
+	background: var(--mtm-field);
 	font-size: var(--font-ui-small);
 }
 .mtm-comment-time {
@@ -812,7 +834,7 @@
 .mtm-setting-preview {
 	color: var(--text-accent);
 }
-.mtm-setting-indent {
+.setting-item.mtm-setting-indent {
 	padding-left: 24px;
 }
 .mtm-status-table {
@@ -860,22 +882,20 @@
 	flex-direction: column;
 	align-items: center;
 	gap: 6px;
-	padding: 10px 0;
-	background: var(--background-secondary-alt, var(--background-secondary));
-	border-right: 1px solid var(--mtm-divider);
+	padding: 4px 0 0;
+	background: transparent;
 }
 .mtm-ribbon-btn {
-	width: 30px;
-	height: 30px;
+	width: 32px;
+	height: 32px;
 	display: flex;
 	align-items: center;
 	justify-content: center;
-	border-radius: var(--radius-m);
+	border-radius: var(--mtm-radius-s);
 }
 .mtm-ribbon-btn.is-active {
-	background: var(--interactive-accent);
-	color: var(--text-on-accent);
-	box-shadow: 0 2px 6px color-mix(in srgb, var(--interactive-accent) 40%, transparent);
+	background: var(--mtm-accent-soft);
+	color: var(--mtm-accent-text);
 }
 .mtm-ribbon-btn svg {
 	width: 18px;
@@ -891,15 +911,19 @@
 	min-height: 0;
 	outline: none;
 	--mtm-cal-gutter: 52px;
-	--mtm-cal-line: var(--background-modifier-border);
+	--mtm-cal-line: var(--mtm-divider);
 	user-select: none;
+	background: var(--mtm-card);
+	border-radius: var(--mtm-radius);
+	box-shadow: var(--mtm-shadow);
+	overflow: hidden;
 }
 .mtm-root.mtm-mode-calendar .mtm-calendar {
 	display: flex;
 }
 .mtm-root.mtm-mode-calendar .mtm-sidebar,
 .mtm-root.mtm-mode-calendar .mtm-main {
-	display: none !important;
+	display: none;
 }
 
 /* ==========================================================================
@@ -908,14 +932,13 @@
 
 .mtm-calendar.is-dragging,
 .mtm-calendar.is-dragging * {
-	cursor: grabbing !important;
+	cursor: grabbing;
 }
 .mtm-cal-toolbar {
 	display: flex;
 	align-items: center;
 	gap: 8px;
-	padding: 8px 12px;
-	border-bottom: 1px solid var(--background-modifier-border);
+	padding: 14px 18px 10px;
 	flex-wrap: wrap;
 }
 .mtm-cal-nav {
@@ -925,10 +948,11 @@
 }
 .mtm-cal-title {
 	font-size: var(--font-ui-large);
-	font-weight: var(--font-bold);
+	font-weight: var(--font-semibold);
 	padding: 0 6px;
 	white-space: nowrap;
 	text-transform: capitalize;
+	letter-spacing: -0.01em;
 }
 .mtm-cal-toolbar .clickable-icon.is-active {
 	color: var(--interactive-accent);
@@ -937,21 +961,22 @@
 	display: flex;
 	gap: 2px;
 	padding: 2px;
-	border-radius: var(--radius-m);
-	background: var(--background-modifier-hover);
+	border-radius: var(--mtm-radius-s);
+	background: var(--mtm-field);
 }
 .mtm-cal-seg button,
 .mtm-cal-btn {
 	padding: 4px 10px;
 	font-size: var(--font-ui-small);
 	box-shadow: none;
+	border-radius: 8px;
 }
 .mtm-cal-seg button {
 	background: transparent;
 }
 .mtm-cal-seg button.is-active {
-	background: var(--interactive-accent);
-	color: var(--text-on-accent);
+	background: var(--mtm-accent-soft);
+	color: var(--mtm-accent-text);
 }
 .mtm-cal-body {
 	flex: 1;
@@ -974,7 +999,7 @@
 	position: sticky;
 	top: 0;
 	z-index: 2;
-	background: var(--background-primary);
+	background: var(--mtm-card);
 	border-bottom: 1px solid var(--mtm-cal-line);
 	font-size: var(--font-ui-smaller);
 	color: var(--text-muted);
@@ -1005,10 +1030,10 @@
 	z-index: 0;
 }
 .mtm-cal-cell.is-other-month {
-	background: color-mix(in srgb, var(--background-secondary) 60%, transparent);
+	background: color-mix(in srgb, var(--text-normal) 2%, transparent);
 }
 .mtm-cal-cell.is-today {
-	box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--interactive-accent) 60%, transparent);
+	background: color-mix(in srgb, var(--interactive-accent) 6%, transparent);
 }
 .mtm-cal-cell.mtm-drop-hover {
 	outline: none;
@@ -1030,8 +1055,9 @@
 	text-decoration: underline;
 }
 .mtm-cal-daynum.is-today {
-	background: var(--interactive-accent);
-	color: var(--text-on-accent);
+	background: var(--mtm-accent-soft);
+	color: var(--mtm-accent-text);
+	font-weight: var(--font-semibold);
 }
 .mtm-cal-daylist {
 	z-index: 1;
@@ -1065,25 +1091,25 @@
 	align-items: center;
 	gap: 5px;
 	min-width: 0;
-	height: 22px;
-	padding: 0 6px 0 5px;
+	height: 24px;
+	padding: 0 8px 0 7px;
 	margin: 0 4px;
-	border-radius: var(--radius-s);
-	border-left: 3px solid var(--mtm-chip-color);
-	background: color-mix(in srgb, var(--mtm-chip-color) 16%, var(--background-primary));
+	border-radius: 8px;
+	background: color-mix(in srgb, var(--mtm-chip-color) 15%, var(--mtm-card));
 	font-size: var(--font-ui-smaller);
 	cursor: grab;
 	overflow: hidden;
 	box-sizing: border-box;
+	transition: background 160ms ease;
 }
 .mtm-cal-daylist .mtm-cal-chip {
 	margin: 0;
 }
 .mtm-cal-chip:hover {
-	background: color-mix(in srgb, var(--mtm-chip-color) 26%, var(--background-primary));
+	background: color-mix(in srgb, var(--mtm-chip-color) 24%, var(--mtm-card));
 }
 .mtm-cal-chip.is-selected {
-	box-shadow: 0 0 0 2px var(--interactive-accent);
+	box-shadow: 0 0 0 2px color-mix(in srgb, var(--interactive-accent) 60%, transparent);
 }
 .mtm-cal-chip.is-dragging {
 	opacity: 0.35;
@@ -1096,13 +1122,13 @@
 	opacity: 0.75;
 }
 .mtm-cal-chip.is-overdue .mtm-cal-chip-time {
-	color: var(--text-error);
+	color: var(--mtm-rose);
 }
 .mtm-cal-chip .mtm-checkbox {
 	width: 13px;
 	height: 13px;
 	margin: 0;
-	border-radius: 3px;
+	border-radius: 50%;
 }
 .mtm-cal-chip .mtm-checkbox svg {
 	width: calc(9px * var(--mtm-scale, 1));
@@ -1129,15 +1155,13 @@
 
 /* Multi-day bar: ghost (dashed) body, the checkbox at the end on the due day. */
 .mtm-cal-chip.is-bar {
-	border: 1px dashed color-mix(in srgb, var(--mtm-chip-color) 70%, transparent);
-	border-left: 3px solid var(--mtm-chip-color);
+	border: 1px solid transparent;
 	background: color-mix(in srgb, var(--mtm-chip-color) 10%, transparent);
 }
 .mtm-cal-chip.is-bar.has-end-box {
 	flex-direction: row-reverse;
 }
 .mtm-cal-chip.is-bar.is-continued-left {
-	border-left-style: dashed;
 	border-top-left-radius: 0;
 	border-bottom-left-radius: 0;
 	margin-left: 0;
@@ -1212,8 +1236,8 @@
 	color: var(--text-normal);
 }
 .mtm-cal-dayhead.is-today .mtm-cal-dayhead-num {
-	background: var(--interactive-accent);
-	color: var(--text-on-accent);
+	background: var(--mtm-accent-soft);
+	color: var(--mtm-accent-text);
 	border-radius: 12px;
 	padding: 0 7px;
 }
@@ -1266,12 +1290,21 @@
 	margin: 0;
 	height: auto;
 	align-items: flex-start;
-	padding-top: 2px;
+	padding-top: 4px;
 }
 .mtm-cal-chip.is-timed .mtm-cal-chip-text {
 	flex-direction: column;
 	gap: 0;
 	white-space: normal;
+}
+.mtm-cal-chip.is-timed.is-short {
+	align-items: center;
+	padding-top: 0;
+}
+.mtm-cal-chip.is-timed.is-short .mtm-cal-chip-text {
+	flex-direction: row;
+	gap: 5px;
+	white-space: nowrap;
 }
 .mtm-cal-chip.is-timed .mtm-checkbox {
 	margin-top: 1px;
@@ -1281,8 +1314,8 @@
 	left: 2px;
 	right: 2px;
 	z-index: 3;
-	border: 2px dashed var(--interactive-accent);
-	border-radius: var(--radius-s);
+	border: 1.5px solid color-mix(in srgb, var(--interactive-accent) 50%, transparent);
+	border-radius: 8px;
 	background: color-mix(in srgb, var(--interactive-accent) 15%, transparent);
 	font-size: var(--font-ui-smaller);
 	padding: 2px 4px;
@@ -1293,7 +1326,7 @@
 	left: 0;
 	right: 0;
 	height: 2px;
-	background: var(--color-red);
+	background: var(--mtm-rose);
 	z-index: 4;
 	pointer-events: none;
 }
@@ -1305,16 +1338,23 @@
 	width: 10px;
 	height: 10px;
 	border-radius: 50%;
-	background: var(--color-red);
+	background: var(--mtm-rose);
 }
 
 /* List row + details: time */
 .mtm-time.is-overdue {
-	color: var(--text-error);
+	color: var(--mtm-rose);
 }
 .mtm-time-field input[type="time"] {
 	min-width: 0;
 	flex: 1;
+	padding: 0 6px;
+	font-family: inherit;
+	font-variant-numeric: tabular-nums;
+	letter-spacing: normal;
+}
+.mtm-time-field input[type="time"]::-webkit-calendar-picker-indicator {
+	display: none;
 }
 
 /* Month view: timed chips — edges change start / end time */
@@ -1396,13 +1436,17 @@
 	display: none;
 }
 
+.mtm-resizer-details::after {
+	left: 2px;
+}
+
 /* ==========================================================================
    Header buttons, filter bar
    ========================================================================== */
 
 .mtm-icon-btn {
 	position: relative;
-	border-radius: var(--radius-s);
+	border-radius: var(--mtm-radius-s);
 }
 .mtm-icon-btn.is-active {
 	color: var(--interactive-accent);
@@ -1425,9 +1469,8 @@
 	flex-wrap: wrap;
 	align-items: center;
 	gap: 8px 10px;
-	padding: 8px 16px 10px;
-	border-bottom: 1px solid var(--mtm-divider);
-	background: var(--background-primary-alt, var(--background-secondary));
+	padding: 2px 20px 10px;
+	background: transparent;
 	animation: mtm-slide-down 140ms ease;
 }
 .mtm-root.mtm-show-filters .mtm-filterbar {
@@ -1464,21 +1507,25 @@
 }
 /* The chips flow in the bar itself, next to the search field. */
 .mtm-filter-chips {
-	display: contents;
+	display: flex;
+	flex: 1 1 auto;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px 10px;
 }
 .mtm-fgroup {
 	display: flex;
 	gap: 2px;
 	padding: 2px;
-	border-radius: var(--radius-m);
-	background: var(--background-modifier-hover);
+	border-radius: var(--mtm-radius-s);
+	background: var(--mtm-field);
 }
 .mtm-fchip {
 	display: inline-flex;
 	align-items: center;
 	gap: 5px;
 	padding: 3px 7px;
-	border-radius: var(--radius-s);
+	border-radius: 8px;
 	font-size: var(--font-ui-smaller);
 	color: var(--text-muted);
 	cursor: pointer;
@@ -1514,13 +1561,14 @@
 	color: var(--mtm-prio-low);
 }
 .mtm-fchip-text {
-	border: 1px solid var(--background-modifier-border);
+	border: 1px solid transparent;
 	border-radius: 14px;
 	padding: 3px 10px;
+	background: var(--mtm-field);
 }
 .mtm-fchip-text.is-active {
-	color: var(--interactive-accent);
-	border-color: var(--interactive-accent);
+	color: var(--mtm-accent-text);
+	border-color: transparent;
 	background: var(--mtm-accent-soft);
 }
 .mtm-fchip-reset {
@@ -1530,12 +1578,12 @@
 	display: flex;
 	gap: 2px;
 	padding: 2px;
-	border-radius: var(--radius-m);
-	background: var(--background-modifier-hover);
+	border-radius: var(--mtm-radius-s);
+	background: var(--mtm-field);
 }
 .mtm-seg-btn {
 	padding: 3px 9px;
-	border-radius: var(--radius-s);
+	border-radius: 8px;
 	font-size: var(--font-ui-smaller);
 	color: var(--text-muted);
 	cursor: pointer;
@@ -1568,33 +1616,31 @@
 	flex-wrap: wrap;
 	align-items: center;
 	gap: 6px;
-	padding: 8px 16px;
-	border-bottom: 1px solid var(--mtm-divider);
+	padding: 2px 20px 8px;
 }
 .mtm-notes-label {
-	font-size: var(--font-ui-smaller);
-	font-weight: var(--font-semibold);
-	text-transform: uppercase;
-	letter-spacing: 0.05em;
-	color: var(--text-faint);
 	margin-right: 2px;
+	font-size: var(--font-ui-smaller);
+	font-weight: var(--font-medium);
+	color: var(--text-faint);
 }
 .mtm-note-chip {
 	display: inline-flex;
 	align-items: center;
 	gap: 5px;
 	max-width: 240px;
-	padding: 2px 6px 2px 8px;
+	padding: 3px 8px 3px 10px;
 	border-radius: 14px;
-	border: 1px solid var(--background-modifier-border);
+	border: 1px solid transparent;
 	font-size: var(--font-ui-smaller);
 	color: var(--text-muted);
 	cursor: pointer;
 	transition: background 100ms ease, color 100ms ease, border-color 100ms ease;
+	background: var(--mtm-field);
 }
 .mtm-note-chip:hover {
 	color: var(--text-normal);
-	border-color: var(--interactive-accent);
+	border-color: transparent;
 	background: var(--mtm-accent-soft);
 }
 .mtm-note-chip-name {
@@ -1678,7 +1724,7 @@
 	gap: 2px;
 	padding: 4px 0;
 	border-radius: var(--radius-m);
-	background: var(--background-modifier-hover);
+	background: transparent;
 }
 .mtm-ribbon-zoom .mtm-ribbon-btn {
 	width: 28px;
@@ -1739,11 +1785,9 @@
 	height: 12px;
 }
 .mtm-style-label {
-	margin: 12px 0 6px;
-	font-size: var(--font-ui-smaller);
+	margin: 14px 0 6px;
+	font-size: var(--font-ui-small);
 	font-weight: var(--font-semibold);
-	text-transform: uppercase;
-	letter-spacing: 0.05em;
 	color: var(--text-muted);
 }
 .mtm-swatches {
@@ -1829,7 +1873,7 @@
 	font-size: var(--font-ui-small);
 	cursor: pointer;
 }
-.mtm-check-row:has(input:checked) {
+.mtm-check-row.is-checked {
 	border-color: var(--interactive-accent);
 	background: var(--mtm-accent-soft, color-mix(in srgb, var(--interactive-accent) 12%, transparent));
 }
@@ -1839,19 +1883,19 @@
    ========================================================================== */
 
 .mtm-embed {
-	border: 1px solid var(--background-modifier-border);
-	border-radius: var(--radius-l);
-	background: var(--background-primary);
+	border: 1px solid var(--mtm-divider);
+	border-radius: var(--mtm-radius);
+	background: var(--mtm-card);
 	overflow: hidden;
 	font-size: var(--font-ui-medium);
+	box-shadow: var(--mtm-shadow);
 }
 .mtm-embed-head {
 	display: flex;
 	align-items: center;
 	gap: 8px;
-	padding: 10px 12px;
-	border-bottom: 1px solid var(--mtm-divider);
-	background: var(--background-secondary);
+	padding: 14px 16px 6px;
+	background: transparent;
 }
 .mtm-embed-icon {
 	display: inline-flex;
@@ -1862,14 +1906,14 @@
 	height: 18px;
 }
 .mtm-embed-title {
-	font-weight: var(--font-bold);
+	font-weight: var(--font-semibold);
 }
 .mtm-embed-count {
-	color: var(--text-muted);
+	color: var(--mtm-accent-text);
 	font-size: var(--font-ui-smaller);
 	padding: 0 7px;
 	border-radius: 10px;
-	background: var(--background-modifier-hover);
+	background: var(--mtm-accent-soft);
 }
 .mtm-embed-list {
 	padding: 4px 6px;
@@ -1878,8 +1922,8 @@
 	display: flex;
 	align-items: center;
 	gap: 10px;
-	padding: 6px 8px;
-	border-radius: var(--radius-m);
+	padding: 8px 10px;
+	border-radius: 12px;
 	cursor: pointer;
 }
 .mtm-embed-row:hover {
@@ -1932,14 +1976,13 @@
 
 .mtm-root.mtm-narrow {
 	flex-direction: column;
+	padding: 0 6px calc(6px + var(--mtm-bottom-inset, 0px));
 }
 .mtm-root.mtm-narrow .mtm-ribbon {
 	flex: 0 0 auto;
 	width: auto;
 	flex-direction: row;
 	padding: 4px 8px;
-	border-right: none;
-	border-bottom: 1px solid var(--mtm-divider);
 }
 .mtm-root.mtm-narrow .mtm-ribbon-zoom {
 	flex-direction: row;
@@ -1976,9 +2019,6 @@
 	gap: 2px 10px;
 	padding: 8px 8px;
 }
-.mtm-root.mtm-narrow .mtm-row::after {
-	right: 8px;
-}
 .mtm-root.mtm-narrow .mtm-row-main {
 	flex: 1 1 0;
 }
@@ -2001,44 +2041,17 @@
 
 /* ---- planning: day load, estimates, postponements, "Plan my day" --------- */
 
-.mtm-load-strip {
-	padding: 8px 16px;
-	border-bottom: 1px solid var(--mtm-divider);
-}
-.mtm-load {
-	--mtm-load-color: var(--interactive-accent);
-	display: flex;
-	flex-direction: column;
-	gap: 5px;
-	font-size: var(--font-ui-smaller);
-}
-.mtm-load.is-over {
-	--mtm-load-color: var(--text-error);
-}
-.mtm-load-track {
-	display: flex;
-	height: 6px;
-	border-radius: 3px;
-	overflow: hidden;
-	background: var(--background-modifier-border);
-}
-.mtm-load-done,
-.mtm-load-open {
-	width: var(--mtm-load-size, 0);
-	background: var(--mtm-load-color);
-}
-.mtm-load-done {
-	background: var(--color-green);
-}
 .mtm-load-text {
 	display: flex;
 	flex-wrap: wrap;
 	gap: 2px 12px;
 	font-variant-numeric: tabular-nums;
+	font-size: var(--font-ui-small);
+	color: var(--text-muted);
 }
 .mtm-load-over {
-	color: var(--text-error);
-	font-weight: var(--font-semibold);
+	color: var(--mtm-rose);
+	font-weight: var(--font-medium);
 }
 .mtm-load-chip {
 	font-size: var(--font-ui-smaller);
@@ -2054,7 +2067,7 @@
 }
 .mtm-load-chip.is-over,
 .mtm-postponed.is-stuck {
-	color: var(--text-error);
+	color: var(--mtm-rose);
 }
 .mtm-cal-load {
 	grid-row: 1;
@@ -2070,10 +2083,9 @@
 }
 .mtm-review-card {
 	margin: 16px 0;
-	padding: 16px;
-	border: 1px solid var(--background-modifier-border);
-	border-radius: var(--radius-l);
-	background: var(--background-secondary);
+	padding: 20px;
+	border-radius: var(--mtm-radius);
+	background: var(--mtm-canvas);
 }
 .mtm-review-progress {
 	font-size: var(--font-ui-smaller);
@@ -2098,9 +2110,9 @@
 	gap: 6px;
 	margin-top: 14px;
 }
-.mtm-review-estimate.is-active {
-	background: var(--interactive-accent);
-	color: var(--text-on-accent);
+.mtm-review-modal .mtm-review-estimates .mtm-review-estimate.is-active {
+	background: var(--mtm-accent-soft);
+	color: var(--mtm-accent-text);
 }
 .mtm-review-stuck {
 	display: flex;
@@ -2108,8 +2120,8 @@
 	gap: 8px;
 	margin-top: 14px;
 	padding: 10px 12px;
-	border-radius: var(--radius-m);
-	background: color-mix(in srgb, var(--text-error) 10%, transparent);
+	border-radius: 12px;
+	background: color-mix(in srgb, var(--mtm-rose) 11%, transparent);
 }
 .mtm-review-stuck input {
 	width: 100%;
@@ -2128,7 +2140,9 @@
 	justify-content: flex-start;
 	gap: 8px;
 	height: auto;
-	min-height: 36px;
+	min-height: 40px;
+	border-radius: 12px;
+	box-shadow: none;
 }
 .mtm-review-actions kbd {
 	margin-left: auto;
@@ -2153,4 +2167,79 @@
 .mtm-cal-allday > .mtm-cal-cell,
 .mtm-cal-allday > .mtm-cal-gutter-label {
 	grid-row: 1 / -1;
+}
+
+/* ---- form controls inside the task manager: flat and rounded -------------- */
+
+.mtm-details :is(select, input, button),
+.mtm-filterbar :is(select, input),
+.mtm-cal-toolbar :is(input, .mtm-cal-btn),
+.mtm-review-modal :is(.mtm-review-estimate, .mtm-review-nav button, .mtm-review-actions button:not(.mod-cta)) {
+	border-color: transparent;
+	border-radius: var(--mtm-radius-s);
+	background-color: var(--mtm-field);
+	box-shadow: none;
+}
+.mtm-details :is(select, input, button):hover,
+.mtm-filterbar :is(select, input):hover,
+.mtm-cal-toolbar :is(input, .mtm-cal-btn):hover,
+.mtm-review-modal button:not(.mod-cta):hover {
+	background-color: var(--mtm-row-selected);
+}
+.mtm-details :is(select, input):focus-visible,
+.mtm-filterbar :is(select, input):focus-visible,
+.mtm-cal-toolbar input:focus-visible {
+	box-shadow: 0 0 0 2px color-mix(in srgb, var(--interactive-accent) 45%, transparent);
+}
+.mtm-details button.mod-warning {
+	color: var(--mtm-rose);
+	background-color: color-mix(in srgb, var(--mtm-rose) 11%, transparent);
+}
+@media (prefers-reduced-motion: reduce) {
+	.mtm-view *,
+	.mtm-embed * {
+		transition: none;
+		animation: none;
+	}
+}
+
+/* The pane fills the tab: Obsidian pads .view-content. */
+.workspace-leaf-content[data-type="md-task-manager-view"] > .view-content.mtm-view {
+	padding: 0;
+}
+
+/* Values set from code. */
+.mtm-cal-week > :is(.mtm-cal-daylist, .mtm-cal-chip),
+.mtm-cal-allday > :is(.mtm-cal-daylist, .mtm-cal-chip) {
+	grid-row: var(--mtm-row);
+}
+.mtm-details textarea {
+	height: var(--mtm-height, auto);
+}
+
+/* ---- settings rows with content below them -------------------------------- */
+
+.setting-item.mtm-setting-wide {
+	flex-wrap: wrap;
+}
+.mtm-setting-wide > :is(.mtm-check-list, .mtm-path-list, .mtm-status-table) {
+	flex: 1 0 100%;
+	order: 1;
+	margin-top: 10px;
+	padding: 0;
+}
+.mtm-setting-value {
+	color: var(--text-muted);
+	font-variant-numeric: tabular-nums;
+}
+.mtm-path-row {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	padding: 4px 0;
+}
+.mtm-path-list .mtm-path-empty,
+.mtm-check-list .mtm-path-empty {
+	padding: 0;
 }

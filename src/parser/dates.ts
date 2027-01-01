@@ -1,5 +1,5 @@
-import { moment } from "obsidian";
 import { t } from "../i18n";
+import { DateTime, moment } from "../moment";
 
 export const ISO = "YYYY-MM-DD";
 
@@ -42,6 +42,9 @@ const WEEKDAYS: Record<string, number> = {
 	sat: 6, saturday: 6, сб: 6, суббота: 6, субботу: 6,
 };
 
+const TODAY = new Set(["today", "tod", "сегодня", "今天", "hoy", "heute", "aujourd'hui", "aujourd’hui", "hoje", "今日", "오늘", "oggi"]);
+const TOMORROW = new Set(["tomorrow", "tom", "завтра", "明天", "mañana", "morgen", "demain", "amanhã", "明日", "내일", "domani"]);
+
 /**
  * Parses a natural-language date word used in quick add.
  * Returns an ISO date or null when the word is not a date.
@@ -49,8 +52,8 @@ const WEEKDAYS: Record<string, number> = {
 export function parseDateWord(word: string): string | null {
 	const w = word.toLowerCase();
 	if (isValidIso(w)) return w;
-	if (w === "today" || w === "tod" || w === "сегодня") return today();
-	if (w === "tomorrow" || w === "tom" || w === "завтра") return addDays(today(), 1);
+	if (TODAY.has(w)) return today();
+	if (TOMORROW.has(w)) return addDays(today(), 1);
 	if (w === "послезавтра") return addDays(today(), 2);
 	if (w in WEEKDAYS) {
 		const target = WEEKDAYS[w];
@@ -62,7 +65,7 @@ export function parseDateWord(word: string): string | null {
 	return null;
 }
 
-const UNITS: Record<string, moment.unitOfTime.DurationConstructor> = {
+const UNITS: Record<string, "days" | "weeks" | "months" | "years"> = {
 	day: "days", days: "days",
 	week: "weeks", weeks: "weeks",
 	month: "months", months: "months",
@@ -77,7 +80,7 @@ const UNITS: Record<string, moment.unitOfTime.DurationConstructor> = {
 export function nextOccurrence(rule: string, from: string): string | null {
 	const r = rule.trim().toLowerCase().replace(/\s+when done$/, "");
 	if (r === "every weekday") {
-		let m = moment(from, ISO).add(1, "day");
+		let m: DateTime = moment(from, ISO).add(1, "day");
 		while (m.day() === 0 || m.day() === 6) m = m.add(1, "day");
 		return m.format(ISO);
 	}

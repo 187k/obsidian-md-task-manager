@@ -1,5 +1,5 @@
-import { moment } from "obsidian";
-import { t } from "../i18n";
+import { statusName, t } from "../i18n";
+import { moment } from "../moment";
 import { addDays, daysFromToday, ISO, today } from "../parser/dates";
 import { GroupBy, HomeQuery, NavTarget, Priority, PRIORITIES_DESC, SortBy, Task, TaskManagerSettings } from "../types";
 import { isStuck } from "./planning";
@@ -250,7 +250,7 @@ export function groupTasks(
 			break;
 		case "status": {
 			const symbols = settings.statuses.map((s) => s.symbol);
-			for (const task of tasks) add(task.statusSymbol, task.status.name, task);
+			for (const task of tasks) add(task.statusSymbol, statusName(task.status), task);
 			order.sort((a, b) => rank(symbols, a) - rank(symbols, b));
 			break;
 		}

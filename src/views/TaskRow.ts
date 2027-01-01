@@ -5,7 +5,7 @@ import { isStuck } from "../services/planning";
 import { basename } from "../services/TaskIndex";
 import { t } from "../i18n";
 import { Task } from "../types";
-import { displayDuration } from "./LoadBar";
+import { displayDuration } from "./DayLoad";
 import { showCheckboxMenu } from "./menus";
 import { colorFor, plainText, renderCheckbox, renderProjectMarker } from "./render";
 import { DND_TAG, DND_TASKS, TaskManagerView } from "./TaskManagerView";

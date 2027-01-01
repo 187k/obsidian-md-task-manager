@@ -232,6 +232,13 @@ export default class TaskManagerPlugin extends Plugin {
 		if (notify) new Notice(t("indexRebuilt", { n: this.index.all().length }));
 	}
 
+	/** Rebuilds open task managers after the language changed: parts of them are only drawn once. */
+	relocalizeViews(): void {
+		for (const leaf of this.app.workspace.getLeavesOfType(VIEW_TYPE_TASK_MANAGER)) {
+			if (leaf.view instanceof TaskManagerView) leaf.view.relocalize();
+		}
+	}
+
 	refreshViews(): void {
 		for (const leaf of this.app.workspace.getLeavesOfType(VIEW_TYPE_TASK_MANAGER)) {
 			if (leaf.view instanceof TaskManagerView) leaf.view.renderAll();

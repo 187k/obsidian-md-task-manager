@@ -33,8 +33,9 @@ CI runs lint, tests and the build on every pull request.
 src/
   main.ts        plugin lifecycle, commands
   defaults.ts    default settings and statuses
-  settings.ts    settings tab
-  i18n.ts        interface strings, English and Russian
+  settings.ts    settings tab; the same rows serve Obsidian 1.13+ and older versions
+  moment.ts      Obsidian's Moment with its own type; import it from here
+  i18n/          interface strings, one file per language
   parser/        task lines: reading and targeted edits
   services/
     TaskIndex    in-memory index, kept in sync with the vault
@@ -51,7 +52,11 @@ Some rules the code relies on:
 - All writes go through `TaskWriter`, which checks that the line is still the one that was read.
 - Fields that only this plugin knows go before other metadata (`setOwnField`). Tasks reads from the end of the line and stops at the first thing it does not know.
 - No lookbehind in regular expressions. It breaks the plugin on iOS before 16.4.
-- New interface text needs both an English and a Russian string. The type checker enforces this.
+- New interface text needs a string in every file in `src/i18n/`. The type checker finds missing ones, and the tests check placeholders.
+
+## Translating
+
+Corrections from native speakers are very welcome: edit the file of your language in `src/i18n/`, or its README in `docs/i18n/`. To add a language, copy `en.ts`, translate the values and register the file in `src/i18n/index.ts`.
 
 ## Releasing
 

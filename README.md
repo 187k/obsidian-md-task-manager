@@ -4,13 +4,18 @@
 [![CI](https://github.com/187k/obsidian-md-task-manager/actions/workflows/ci.yml/badge.svg)](https://github.com/187k/obsidian-md-task-manager/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
+**English** · [简体中文](docs/i18n/README.zh.md) · [Español](docs/i18n/README.es.md) · [Deutsch](docs/i18n/README.de.md) · [Français](docs/i18n/README.fr.md) · [Português (Brasil)](docs/i18n/README.pt-BR.md) · [日本語](docs/i18n/README.ja.md) · [한국어](docs/i18n/README.ko.md) · [Italiano](docs/i18n/README.it.md) · [Русский](docs/i18n/README.ru.md)
+
 A task manager for [Obsidian](https://obsidian.md) that works on the checkboxes you already have. It collects every `- [ ]` in your vault into lists and a calendar, and tells you when you have planned more than fits into a day.
 
 Everything is stored in the task line itself. There is no database and no extra note per task, and the [Tasks](https://github.com/obsidian-tasks-group/obsidian-tasks) and Dataview syntax you use stays valid.
 
-[Русская версия](README.ru.md) · [User guide](docs/user-guide.md) · [Changelog](CHANGELOG.md)
+[User guide](docs/user-guide.md) · [Changelog](CHANGELOG.md)
 
-![Today list with the day load bar, and the details of a task](docs/images/today.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/today-dark.png">
+  <img alt="Today list and the details of a task" src="docs/images/today.png">
+</picture>
 
 ## Planning that notices when a day is too full
 
@@ -18,9 +23,9 @@ Most task lists let you put twelve hours of work on a Tuesday without comment. T
 
 - **Day load.** Give tasks an estimate (`~30m` in quick add) or a time block. Today, Upcoming and the calendar show the planned hours of each day and turn red when they exceed your daily capacity. Overdue work counts toward today, because that is when it has to be done.
 - **Postponement counter.** When a task that is due today or overdue moves to a later day, the plugin counts it. After three times the task appears in the **Stuck** list.
-- **Plan my day.** Go through overdue tasks, today's tasks and the undated inbox one card at a time. Keys `1`–`7` decide: today, tomorrow, next week, another date, no date, done, drop. The load bar updates as you go. Stuck tasks ask for the smallest first step and save it as a subtask.
+- **Plan my day.** Go through overdue tasks, today's tasks and the undated inbox one card at a time. Keys `1`–`7` decide: today, tomorrow, next week, another date, no date, done, drop. The planned hours on top update as you go. Stuck tasks ask for the smallest first step and save it as a subtask.
 
-![Plan my day: one task at a time, with the day load on top](docs/images/plan-day.png)
+![Plan my day: one task at a time, with the planned hours on top](docs/images/plan-day.png)
 
 ## Features
 
@@ -33,7 +38,8 @@ Most task lists let you put twelve hours of work on a Tuesday without comment. T
 - **Embeds:** a `task-manager` code block shows a live list inside any note.
 - **Custom statuses:** any checkbox character, with its own type and Lucide icon.
 - **Careful writes:** if a line changed on disk since it was read, the edit is refused rather than written to the wrong place.
-- English and Russian interface. Works in light and dark themes and adapts to narrow panes.
+- **10 languages:** English, Chinese, Spanish, German, French, Portuguese, Japanese, Korean, Italian and Russian.
+- Works in light and dark themes and adapts to narrow panes.
 
 ![Calendar week with the load of each day](docs/images/calendar-week.png)
 

@@ -26,7 +26,7 @@ export function buildParserConfig(settings: TaskManagerSettings): ParserConfig {
 	const priorityByKeyword = new Map<string, Priority>();
 	const keywordByPriority = new Map<Priority, string>();
 	for (const [level, words] of Object.entries(settings.priorityKeywords)) {
-		const p = Number(level) as Priority;
+		const p: Priority = Number(level);
 		const list = words
 			.split(",")
 			.map((w) => w.trim().toLowerCase())

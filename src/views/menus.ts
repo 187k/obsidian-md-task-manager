@@ -1,5 +1,5 @@
 import { Menu } from "obsidian";
-import { t } from "../i18n";
+import { statusName, t } from "../i18n";
 import { addDays, today } from "../parser/dates";
 import { priorityLabel } from "../services/query";
 import { PRIORITIES_DESC, Task } from "../types";
@@ -26,7 +26,7 @@ export function statusMenu(view: TaskManagerView, tasks: Task[], m: Menu): void 
 	for (const s of view.plugin.settings.statuses) {
 		m.addItem((i) =>
 			i
-				.setTitle(`${s.name}  [${s.symbol}]`)
+				.setTitle(`${statusName(s)}  [${s.symbol}]`)
 				.setIcon(s.icon || statusIconFallback(s.type))
 				.setChecked(current === s.symbol)
 				.onClick(() => view.plugin.writer.setStatus(tasks, s.symbol)),

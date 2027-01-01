@@ -1,5 +1,25 @@
 # Changelog
 
+## 1.2.0
+
+### Added
+
+- Interface in Chinese, Spanish, German, French, Portuguese, Japanese, Korean and Italian.
+- Quick add understands the words for today and tomorrow in those languages.
+- The names of the default statuses are translated.
+- The plugin's settings appear in Obsidian's settings search (Obsidian 1.13 and later).
+
+### Changed
+
+- New, softer look: panes as rounded cards, a pastel palette and fewer lines.
+- The colored load bar above the lists is gone. Planned hours are still shown next to each day.
+
+### Fixed
+
+- Changing the language updates open task managers completely.
+- Short time blocks in the calendar show their title.
+- Everything the automated review of the community directory reported for 1.1.0.
+
 ## 1.1.0
 
 ### Added

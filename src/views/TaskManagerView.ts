@@ -23,7 +23,7 @@ import { DEFAULT_SETTINGS } from "../defaults";
 import { GroupBy, NavPrefs, NavTarget, navKey, Priority, PRIORITIES_DESC, ROW_DISPLAY_KEYS, SCALE_STEP, SortBy, Task, ViewMode } from "../types";
 import { CalendarPane } from "./CalendarPane";
 import { renderDetails } from "./DetailsPanel";
-import { renderLoadBar, renderLoadChip } from "./LoadBar";
+import { renderLoadChip } from "./DayLoad";
 import { confirmDelete, showTaskMenu } from "./menus";
 import { HomeSettingsModal } from "./modals";
 import { colorFor, renderProjectMarker } from "./render";
@@ -83,7 +83,6 @@ export class TaskManagerView extends ItemView {
 	private filterBtn!: HTMLElement;
 	private filterChipsEl!: HTMLElement;
 	private notesEl!: HTMLElement;
-	private loadEl!: HTMLElement;
 	private zoomLabel!: HTMLElement;
 	private countEl!: HTMLElement;
 	private listEl!: HTMLElement;
@@ -149,6 +148,15 @@ export class TaskManagerView extends ItemView {
 		window.requestAnimationFrame(() => this.updateCompact());
 	}
 
+	relocalize(): void {
+		if (!this.rootEl) return;
+		this.rootEl.empty();
+		this.filter = "";
+		this.buildLayout();
+		this.applyScale();
+		this.renderAll();
+	}
+
 	async onClose(): Promise<void> {
 		this.refresh.cancel();
 	}
@@ -207,9 +215,6 @@ export class TaskManagerView extends ItemView {
 
 		// notes of the current project
 		this.notesEl = main.createDiv({ cls: "mtm-project-notes" });
-
-		// how full today is
-		this.loadEl = main.createDiv({ cls: "mtm-load-strip" });
 
 		// list
 		this.listEl = main.createDiv({ cls: "mtm-list", attr: { tabindex: "0" } });
@@ -541,7 +546,6 @@ export class TaskManagerView extends ItemView {
 		const scroll = this.listEl.scrollTop;
 		this.listEl.empty();
 		this.order = [];
-		this.loadEl.hide();
 
 		if (!index.ready) {
 			this.countEl.setText("");
@@ -551,12 +555,6 @@ export class TaskManagerView extends ItemView {
 		}
 
 		const loads = this.dayLoads();
-		const todayLoad = loads.get(today());
-		if (todayLoad && (this.nav.kind === "today" || this.nav.kind === "home")) {
-			this.loadEl.empty();
-			this.loadEl.show();
-			renderLoadBar(this.loadEl, todayLoad, settings.dailyCapacity);
-		}
 
 		let tasks = tasksForNav(this.nav, index, settings, prefs.showCompleted);
 		tasks = applyFilter(tasks, this.filter);

@@ -1,6 +1,7 @@
-import { moment, setIcon } from "obsidian";
+import { setIcon } from "obsidian";
 import { run } from "../async";
 import { t } from "../i18n";
+import { moment } from "../moment";
 import { ISO, today } from "../parser/dates";
 import { parseQuickAdd } from "../parser/quickAdd";
 import { buildParserConfig } from "../parser/TaskParser";
@@ -27,7 +28,7 @@ import {
 } from "../services/calendarModel";
 import { applyFilter } from "../services/query";
 import { CalendarMode, TaskPatch } from "../types";
-import { renderLoadChip } from "./LoadBar";
+import { renderLoadChip } from "./DayLoad";
 import { confirmDelete } from "./menus";
 import { QuickAddModal } from "./modals";
 import { colorFor, plainText, projectColor, renderCheckbox } from "./render";
@@ -239,7 +240,7 @@ export class CalendarPane {
 			const row = grid.createDiv({ cls: "mtm-cal-week" });
 			row.style.gridTemplateRows = `auto ${lanes ? `repeat(${lanes}, auto) ` : ""}1fr`;
 
-			const wn = row.createDiv({ cls: "mtm-cal-weeknum", text: String(moment(week[0], ISO).isoWeek()) });
+			row.createDiv({ cls: "mtm-cal-weeknum", text: String(moment(week[0], ISO).isoWeek()) });
 
 			week.forEach((date, i) => {
 				const col = String(i + 2);
@@ -263,7 +264,7 @@ export class CalendarPane {
 
 				const list = row.createDiv({ cls: "mtm-cal-daylist" });
 				list.style.gridColumn = col;
-				list.setCssProps({ "grid-row": String(lanes + 2) });
+				list.setCssProps({ "--mtm-row": String(lanes + 2) });
 				const singles = dayOrder(items.filter((x) => !x.span && x.start === date));
 				singles.slice(0, MONTH_MAX_PER_DAY).forEach((item) => this.renderChip(list, item, { zone: "day" }));
 				if (singles.length > MONTH_MAX_PER_DAY) {
@@ -275,7 +276,7 @@ export class CalendarPane {
 			for (const b of bars) {
 				const chip = this.renderChip(row, b.item, { zone: "day", bar: b });
 				chip.style.gridColumn = `${b.from + 2} / ${b.to + 3}`;
-				chip.setCssProps({ "grid-row": String(b.lane + 2) });
+				chip.setCssProps({ "--mtm-row": String(b.lane + 2) });
 			}
 		}
 	}
@@ -304,7 +305,7 @@ export class CalendarPane {
 		const allday = wrap.createDiv({ cls: "mtm-cal-allday" });
 		allday.style.gridTemplateColumns = cols;
 		allday.style.gridTemplateRows = `${lanes ? `repeat(${lanes}, auto) ` : ""}auto`;
-		const label = allday.createDiv({ cls: "mtm-cal-gutter-label", text: t("allDay") });
+		allday.createDiv({ cls: "mtm-cal-gutter-label", text: t("allDay") });
 		days.forEach((date, i) => {
 			const cell = allday.createDiv({ cls: "mtm-cal-cell", attr: { "data-date": date, "data-zone": "allday" } });
 			cell.style.gridColumn = String(i + 2);
@@ -312,7 +313,7 @@ export class CalendarPane {
 			cell.addEventListener("dblclick", () => this.createAt(date));
 			const list = allday.createDiv({ cls: "mtm-cal-daylist" });
 			list.style.gridColumn = String(i + 2);
-			list.setCssProps({ "grid-row": String(lanes + 1) });
+			list.setCssProps({ "--mtm-row": String(lanes + 1) });
 			for (const item of dayOrder(items.filter((x) => !x.span && !x.timed && x.start === date))) {
 				this.renderChip(list, item, { zone: "allday" });
 			}
@@ -320,7 +321,7 @@ export class CalendarPane {
 		for (const b of bars) {
 			const chip = this.renderChip(allday, b.item, { zone: "allday", bar: b });
 			chip.style.gridColumn = `${b.from + 2} / ${b.to + 3}`;
-			chip.setCssProps({ "grid-row": String(b.lane + 1) });
+			chip.setCssProps({ "--mtm-row": String(b.lane + 1) });
 		}
 
 		// hour grid
@@ -344,6 +345,8 @@ export class CalendarPane {
 			});
 			for (const block of layoutTimed(items.filter((x) => x.timed && x.start === date))) {
 				const el = this.renderChip(col, block.item, { zone: "timed" });
+				// Too low for two lines: time and title share one.
+				el.toggleClass("is-short", block.item.endMin - block.item.startMin < 45);
 				el.style.top = `${block.item.startMin * PX_PER_MIN}px`;
 				el.style.height = `${Math.max((block.item.endMin - block.item.startMin) * PX_PER_MIN, 18)}px`;
 				el.style.left = `calc(${(block.col / block.cols) * 100}% + 1px)`;

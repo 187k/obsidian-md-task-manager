@@ -1,5 +1,5 @@
 import { setIcon } from "obsidian";
-import { t } from "../i18n";
+import { statusName, t } from "../i18n";
 import { parseDuration, serializeDuration } from "../parser/duration";
 import { priorityLabel } from "../services/query";
 import { basename } from "../services/TaskIndex";
@@ -36,8 +36,8 @@ function editable(
 	const ta = parent.createEl("textarea", { cls: opts.cls, attr: { rows: "1", placeholder: opts.placeholder ?? "" } });
 	ta.value = value;
 	const grow = () => {
-		ta.style.removeProperty("height");
-		ta.setCssProps({ height: `${ta.scrollHeight}px` });
+		ta.style.removeProperty("--mtm-height");
+		ta.setCssProps({ "--mtm-height": `${ta.scrollHeight}px` });
 	};
 	window.requestAnimationFrame(grow);
 	ta.addEventListener("input", grow);
@@ -139,8 +139,8 @@ function renderSingle(view: TaskManagerView, el: HTMLElement, task: Task): void 
 	const status = prop(props, "circle-dot", t("status"));
 	const statusSel = status.createEl("select", { cls: "dropdown" });
 	const symbols = settings.statuses.map((s) => s.symbol);
-	if (!symbols.includes(task.statusSymbol)) statusSel.createEl("option", { value: task.statusSymbol, text: task.status.name });
-	for (const s of settings.statuses) statusSel.createEl("option", { value: s.symbol, text: `${s.name} [${s.symbol}]` });
+	if (!symbols.includes(task.statusSymbol)) statusSel.createEl("option", { value: task.statusSymbol, text: statusName(task.status) });
+	for (const s of settings.statuses) statusSel.createEl("option", { value: s.symbol, text: `${statusName(s)} [${s.symbol}]` });
 	statusSel.value = task.statusSymbol;
 	statusSel.addEventListener("change", () => void writer.setStatus([task], statusSel.value));
 

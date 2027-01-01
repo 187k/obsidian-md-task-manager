@@ -6,7 +6,7 @@ import { isStuck, loadByDay } from "../services/planning";
 import { effectiveDate, hideNestedSubtasks, isInbox, isOpen, sortTasks } from "../services/query";
 import { basename } from "../services/TaskIndex";
 import { Task } from "../types";
-import { renderLoadBar, displayDuration } from "./LoadBar";
+import { renderLoadText, displayDuration } from "./DayLoad";
 import { DatePickerModal } from "./modals";
 import { plainText, renderProjectMarker } from "./render";
 
@@ -22,7 +22,7 @@ interface Action {
 
 /**
  * "Plan my day": goes through overdue tasks, today's tasks and undated inbox tasks one at a time.
- * Every answer is written to the note right away, and the bar on top shows how full today gets.
+ * Every answer is written to the note right away, and the line on top says how full today gets.
  */
 export class ReviewModal extends Modal {
 	private queue: Task[];
@@ -147,7 +147,7 @@ export class ReviewModal extends Modal {
 
 		if (settings.dailyCapacity > 0) {
 			const load = loadByDay(index.all(), today(), settings.defaultDuration).get(today());
-			renderLoadBar(contentEl, load ?? { open: 0, done: 0, unestimated: 0 }, settings.dailyCapacity);
+			renderLoadText(contentEl, load ?? { open: 0, done: 0, unestimated: 0 }, settings.dailyCapacity);
 		}
 		if (!task) {
 			const end = contentEl.createDiv({ cls: "mtm-empty" });
